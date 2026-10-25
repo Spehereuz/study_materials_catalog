@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
+import 'package:study_materials_catalog/data/repositories/auth_repository.dart';
 import 'package:study_materials_catalog/features/auth/login_screen.dart';
 
 import '../helpers/pump_app.dart';
@@ -25,6 +27,50 @@ void main() {
 
       expect(find.text(AppStrings.emailRequired), findsOneWidget);
       expect(find.text(AppStrings.passwordRequired), findsOneWidget);
+      expect(find.byIcon(Icons.error_outline), findsNWidgets(2));
+    });
+
+    testWidgets('after a failed attempt errors update while typing', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(find.text(AppStrings.signIn));
+      await tester.pump();
+
+      await tester.enterText(fieldWithLabel(AppStrings.emailLabel), 'vlad');
+      await tester.pump();
+      expect(find.text(AppStrings.emailInvalid), findsOneWidget);
+
+      await tester.enterText(
+        fieldWithLabel(AppStrings.emailLabel),
+        MockData.demoEmail,
+      );
+      await tester.pump();
+      expect(find.text(AppStrings.emailInvalid), findsNothing);
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    });
+
+    testWidgets('network failure is explained and sign-in can be retried', (
+      tester,
+    ) async {
+      final auth = await pumpApp(tester);
+      await tester.enterText(
+        fieldWithLabel(AppStrings.emailLabel),
+        MockData.demoEmail,
+      );
+      await tester.enterText(
+        fieldWithLabel(AppStrings.passwordLabel),
+        MockData.demoPassword,
+      );
+
+      auth.failNextWith = AuthError.network;
+      await tester.tap(find.text(AppStrings.signIn));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.networkError), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.signIn));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsNothing);
     });
 
     testWidgets('wrong password shows the error banner', (tester) async {
@@ -138,15 +184,26 @@ void main() {
       );
       await tester.tap(find.text(AppStrings.register));
       await tester.pumpAndSettle();
-
       expect(find.text(AppStrings.emailAlreadyInUse), findsOneWidget);
+
+      // Помилка сервера зникає, щойно користувач змінює пошту.
+      await tester.enterText(
+        fieldWithLabel(AppStrings.emailLabel),
+        'vlad.new@example.com',
+      );
+      await tester.pump();
+      expect(find.text(AppStrings.emailAlreadyInUse), findsNothing);
+
+      await tester.tap(find.text(AppStrings.register));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.emptyCatalogTitle), findsOneWidget);
     });
   });
 
   testWidgets('password recovery shows the confirmation banner', (
     tester,
   ) async {
-    await pumpApp(tester);
+    final auth = await pumpApp(tester);
     await tester.enterText(
       fieldWithLabel(AppStrings.emailLabel),
       MockData.demoEmail,
@@ -162,6 +219,11 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(AppStrings.resendResetLink), findsOneWidget);
+
+    auth.failNextWith = AuthError.tooManyRequests;
+    await tester.tap(find.text(AppStrings.resendResetLink));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.tooManyRequests), findsOneWidget);
 
     await tester.tap(find.text(AppStrings.returnToSignIn));
     await tester.pumpAndSettle();

@@ -9,6 +9,8 @@ import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../data/models/user_profile.dart';
+import '../../../data/repositories/auth_repository.dart';
+import '../../auth/auth_error_text.dart';
 
 /// Форма «Дані профілю»: ім'я, група, навчальний заклад (FR-05).
 /// Пошта лише для читання, бо використовується для входу.
@@ -22,6 +24,7 @@ class ProfileFormCard extends StatefulWidget {
 }
 
 class _ProfileFormCardState extends State<ProfileFormCard> {
+  final _formKey = GlobalKey<FormState>();
   late final _nameController = TextEditingController(text: widget.user.name);
   late final _groupController = TextEditingController(text: widget.user.group);
   late final _institutionController = TextEditingController(
@@ -29,7 +32,7 @@ class _ProfileFormCardState extends State<ProfileFormCard> {
   );
   late final _emailController = TextEditingController(text: widget.user.email);
 
-  String? _nameError;
+  var _autovalidateMode = AutovalidateMode.disabled;
   bool _isSaving = false;
 
   @override
@@ -42,103 +45,112 @@ class _ProfileFormCardState extends State<ProfileFormCard> {
   }
 
   void _reset() {
+    _formKey.currentState!.reset();
     setState(() {
+      _autovalidateMode = AutovalidateMode.disabled;
       _nameController.text = widget.user.name;
       _groupController.text = widget.user.group;
       _institutionController.text = widget.user.institution;
-      _nameError = null;
     });
   }
 
   Future<void> _save() async {
-    final error = Validators.name(_nameController.text);
-    setState(() => _nameError = error);
-    if (error != null) return;
+    if (_isSaving) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+      return;
+    }
 
     setState(() => _isSaving = true);
-    await AppScope.of(context).auth.updateProfile(
-      name: _nameController.text,
-      institution: _institutionController.text,
-      group: _groupController.text,
-    );
+    String message = AppStrings.changesSaved;
+    try {
+      await AppScope.of(context).auth.updateProfile(
+        name: _nameController.text.trim(),
+        institution: _institutionController.text.trim(),
+        group: _groupController.text.trim(),
+      );
+    } on AuthException catch (e) {
+      message = e.error.message;
+    }
     if (!mounted) return;
     setState(() => _isSaving = false);
-    showAppSnackBar(context, AppStrings.changesSaved);
+    showAppSnackBar(context, message);
   }
 
   @override
   Widget build(BuildContext context) {
     return SectionCard(
       title: AppStrings.profileData,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.small),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: AppTextField(
-                  label: AppStrings.nameLabel,
-                  controller: _nameController,
-                  prefixIcon: Icons.person_outline,
-                  errorText: _nameError,
-                  textInputAction: TextInputAction.next,
-                  onChanged: (_) {
-                    if (_nameError != null) setState(() => _nameError = null);
-                  },
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _autovalidateMode,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.small),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    label: AppStrings.nameLabel,
+                    controller: _nameController,
+                    prefixIcon: Icons.person_outline,
+                    validator: Validators.name,
+                    textInputAction: TextInputAction.next,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.medium),
-              Expanded(
-                child: AppTextField(
-                  label: AppStrings.groupLabel,
-                  controller: _groupController,
-                  prefixIcon: Icons.groups_outlined,
-                  textInputAction: TextInputAction.next,
+                const SizedBox(width: AppSpacing.medium),
+                Expanded(
+                  child: AppTextField(
+                    label: AppStrings.groupLabel,
+                    controller: _groupController,
+                    prefixIcon: Icons.groups_outlined,
+                    textInputAction: TextInputAction.next,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.large),
-          AppTextField(
-            label: AppStrings.institutionLabel,
-            controller: _institutionController,
-            prefixIcon: Icons.account_balance_outlined,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-          ),
-          const SizedBox(height: AppSpacing.large),
-          AppTextField(
-            label: AppStrings.emailLabel,
-            controller: _emailController,
-            prefixIcon: Icons.mail_outline,
-            readOnly: true,
-            helperText: AppStrings.emailReadOnlyHint,
-            trailing: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.small),
-              child: Icon(Icons.lock_outline, size: 20),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.large),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: AppSpacing.small,
-            runSpacing: AppSpacing.small,
-            children: [
-              AppButton(
-                label: AppStrings.cancel,
-                variant: AppButtonVariant.text,
-                onPressed: _isSaving ? null : _reset,
+            const SizedBox(height: AppSpacing.large),
+            AppTextField(
+              label: AppStrings.institutionLabel,
+              controller: _institutionController,
+              prefixIcon: Icons.account_balance_outlined,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: AppSpacing.large),
+            AppTextField(
+              label: AppStrings.emailLabel,
+              controller: _emailController,
+              prefixIcon: Icons.mail_outline,
+              readOnly: true,
+              helperText: AppStrings.emailReadOnlyHint,
+              trailing: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSpacing.small),
+                child: Icon(Icons.lock_outline, size: 20),
               ),
-              AppButton(
-                label: AppStrings.saveChanges,
-                onPressed: _save,
-                isLoading: _isSaving,
-              ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: AppSpacing.large),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.small,
+              runSpacing: AppSpacing.small,
+              children: [
+                AppButton(
+                  label: AppStrings.cancel,
+                  variant: AppButtonVariant.text,
+                  onPressed: _isSaving ? null : _reset,
+                ),
+                AppButton(
+                  label: AppStrings.saveChanges,
+                  onPressed: _save,
+                  isLoading: _isSaving,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

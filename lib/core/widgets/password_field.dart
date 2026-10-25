@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_strings.dart';
 import 'app_text_field.dart';
 
-/// Поле пароля з кнопкою «показати/приховати».
+/// Поле пароля форми з кнопкою «показати/приховати».
 /// Стан видимості зберігається в [State], тому віджет — stateful.
 class PasswordField extends StatefulWidget {
   const PasswordField({
@@ -13,7 +13,7 @@ class PasswordField extends StatefulWidget {
     this.focusNode,
     this.prefixIcon = Icons.lock_outline,
     this.helperText,
-    this.errorText,
+    this.validator,
     this.textInputAction,
     this.autofillHints,
     this.onChanged,
@@ -25,7 +25,7 @@ class PasswordField extends StatefulWidget {
   final FocusNode? focusNode;
   final IconData prefixIcon;
   final String? helperText;
-  final String? errorText;
+  final FormFieldValidator<String>? validator;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onChanged;
@@ -48,7 +48,7 @@ class _PasswordFieldState extends State<PasswordField> {
       focusNode: widget.focusNode,
       prefixIcon: widget.prefixIcon,
       helperText: widget.helperText,
-      errorText: widget.errorText,
+      validator: widget.validator,
       obscureText: _obscured,
       keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,

@@ -21,6 +21,11 @@ class MockAuthRepository extends AuthRepository {
 
   final Duration latency;
   final DateTime Function() _clock;
+
+  /// Помилка, якою завершиться наступний запит, — для перевірки
+  /// повідомлень інтерфейсу (немає мережі, потрібен повторний вхід тощо).
+  AuthError? failNextWith;
+
   final _accounts = <String, _Account>{};
   UserProfile? _currentUser;
 
@@ -113,8 +118,13 @@ class MockAuthRepository extends AuthRepository {
   UserProfile _requireUser() =>
       _currentUser ?? (throw StateError('No signed-in user'));
 
-  Future<void> _simulateNetwork() =>
-      latency == Duration.zero ? Future.value() : Future.delayed(latency);
+  Future<void> _simulateNetwork() async {
+    if (latency != Duration.zero) await Future<void>.delayed(latency);
+    final error = failNextWith;
+    if (error == null) return;
+    failNextWith = null;
+    throw AuthException(error);
+  }
 
   static String _normalize(String email) => email.trim().toLowerCase();
 }

@@ -25,6 +25,14 @@ abstract final class Validators {
     return null;
   }
 
+  /// Поточний пароль під час його зміни: поле має бути заповнене.
+  static String? currentPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return AppStrings.currentPasswordRequired;
+    }
+    return null;
+  }
+
   /// Новий пароль: щонайменше 8 символів, літери та цифри (FR-01, FR-07).
   static String? newPassword(String? value) {
     final text = value ?? '';

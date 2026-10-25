@@ -59,6 +59,18 @@ abstract final class AppStrings {
   static String resetEmailSent(String email) =>
       'Лист надіслано на $email. Перевірте пошту.';
 
+  // Помилки автентифікації (відповіді Firebase Auth)
+  static const weakPassword =
+      'Пароль занадто простий. Оберіть надійніший пароль';
+  static const requiresRecentLogin =
+      'З міркувань безпеки вийдіть, увійдіть знову і повторіть дію';
+  static const tooManyRequests =
+      'Забагато спроб. Зачекайте кілька хвилин і спробуйте ще раз';
+  static const networkError =
+      "Немає з'єднання з інтернетом. Перевірте мережу і спробуйте ще раз";
+  static const userDisabled = 'Цей обліковий запис заблоковано';
+  static const unknownAuthError = 'Не вдалося виконати дію. Спробуйте ще раз';
+
   // Навігація
   static const navHome = 'Головна';
   static const navDisciplines = 'Дисципліни';

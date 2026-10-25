@@ -6,7 +6,9 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/password_field.dart';
+import '../../../core/widgets/status_banner.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../auth/auth_error_text.dart';
 
 /// Відкриває діалог зміни пароля S11. Повертає `true`, якщо пароль змінено.
 Future<bool> showChangePasswordDialog(BuildContext context) async {
@@ -27,13 +29,19 @@ class ChangePasswordDialog extends StatefulWidget {
 }
 
 class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
   final _currentController = TextEditingController();
   final _newController = TextEditingController();
   final _confirmController = TextEditingController();
 
-  String? _currentError;
-  String? _newError;
-  String? _confirmError;
+  var _autovalidateMode = AutovalidateMode.disabled;
+
+  /// Відповіді сервера: неправильний поточний пароль, слабкий новий.
+  String? _currentServerError;
+  String? _newServerError;
+
+  /// Інші помилки, зокрема потреба повторного входу.
+  String? _formError;
   bool _isLoading = false;
 
   @override
@@ -44,27 +52,19 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     super.dispose();
   }
 
-  String? _validateNewPassword() {
-    final error = Validators.newPassword(_newController.text);
+  String? _validateNewPassword(String? value) {
+    if (_newServerError != null) return _newServerError;
+    final error = Validators.newPassword(value);
     if (error != null) return error;
-    if (_newController.text == _currentController.text) {
-      return AppStrings.samePassword;
-    }
+    if (value == _currentController.text) return AppStrings.samePassword;
     return null;
   }
 
   Future<void> _submit() async {
-    setState(() {
-      _currentError = _currentController.text.isEmpty
-          ? AppStrings.currentPasswordRequired
-          : null;
-      _newError = _validateNewPassword();
-      _confirmError = Validators.confirmPassword(
-        _confirmController.text,
-        _newController.text,
-      );
-    });
-    if (_currentError != null || _newError != null || _confirmError != null) {
+    if (_isLoading) return;
+    setState(() => _formError = null);
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
       return;
     }
 
@@ -76,12 +76,21 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } on AuthException {
+    } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
-        _currentError = AppStrings.wrongCurrentPassword;
         _isLoading = false;
+        _autovalidateMode = AutovalidateMode.onUserInteraction;
+        switch (e.error) {
+          case AuthError.wrongPassword:
+            _currentServerError = e.error.message;
+          case AuthError.weakPassword:
+            _newServerError = e.error.message;
+          default:
+            _formError = e.error.message;
+        }
       });
+      _formKey.currentState!.validate();
     }
   }
 
@@ -94,47 +103,56 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       title: const Text(AppStrings.changePasswordTitle),
       content: SizedBox(
         width: 440,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppStrings.changePasswordSubtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _autovalidateMode,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                AppStrings.changePasswordSubtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.large),
-            PasswordField(
-              label: AppStrings.currentPasswordLabel,
-              controller: _currentController,
-              errorText: _currentError,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.password],
-              onChanged: (_) => setState(() => _currentError = null),
-            ),
-            const SizedBox(height: AppSpacing.medium),
-            PasswordField(
-              label: AppStrings.newPasswordLabel,
-              controller: _newController,
-              prefixIcon: Icons.key_outlined,
-              helperText: AppStrings.passwordRules,
-              errorText: _newError,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.newPassword],
-              onChanged: (_) => setState(() => _newError = null),
-            ),
-            const SizedBox(height: AppSpacing.medium),
-            PasswordField(
-              label: AppStrings.confirmNewPasswordLabel,
-              controller: _confirmController,
-              prefixIcon: Icons.key_outlined,
-              errorText: _confirmError,
-              textInputAction: TextInputAction.done,
-              autofillHints: const [AutofillHints.newPassword],
-              onChanged: (_) => setState(() => _confirmError = null),
-              onSubmitted: (_) => _submit(),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.large),
+              PasswordField(
+                label: AppStrings.currentPasswordLabel,
+                controller: _currentController,
+                validator: (value) =>
+                    _currentServerError ?? Validators.currentPassword(value),
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.password],
+                onChanged: (_) => _currentServerError = null,
+              ),
+              const SizedBox(height: AppSpacing.medium),
+              PasswordField(
+                label: AppStrings.newPasswordLabel,
+                controller: _newController,
+                prefixIcon: Icons.key_outlined,
+                helperText: AppStrings.passwordRules,
+                validator: _validateNewPassword,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                onChanged: (_) => _newServerError = null,
+              ),
+              const SizedBox(height: AppSpacing.medium),
+              PasswordField(
+                label: AppStrings.confirmNewPasswordLabel,
+                controller: _confirmController,
+                prefixIcon: Icons.key_outlined,
+                validator: (value) =>
+                    Validators.confirmPassword(value, _newController.text),
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                onSubmitted: (_) => _submit(),
+              ),
+              if (_formError != null) ...[
+                const SizedBox(height: AppSpacing.medium),
+                StatusBanner(message: _formError!),
+              ],
+            ],
+          ),
         ),
       ),
       actions: [

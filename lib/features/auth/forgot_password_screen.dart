@@ -9,6 +9,8 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/icon_badge.dart';
 import '../../core/widgets/status_banner.dart';
+import '../../data/repositories/auth_repository.dart';
+import 'auth_error_text.dart';
 
 /// Екран відновлення пароля S3 (FR-03).
 class ForgotPasswordScreen extends StatefulWidget {
@@ -22,12 +24,14 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final _formKey = GlobalKey<FormState>();
   late final _emailController = TextEditingController(
     text: widget.initialEmail,
   );
 
-  String? _emailError;
+  var _autovalidateMode = AutovalidateMode.disabled;
   String? _sentTo;
+  String? _formError;
   bool _isLoading = false;
 
   @override
@@ -37,18 +41,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    final error = Validators.email(_emailController.text);
-    setState(() => _emailError = error);
-    if (error != null) return;
+    if (_isLoading) return;
+    setState(() => _formError = null);
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
+      return;
+    }
 
     final email = _emailController.text.trim();
     setState(() => _isLoading = true);
-    await AppScope.of(context).auth.sendPasswordResetEmail(email);
-    if (!mounted) return;
-    setState(() {
-      _sentTo = email;
-      _isLoading = false;
-    });
+    try {
+      await AppScope.of(context).auth.sendPasswordResetEmail(email);
+      if (!mounted) return;
+      setState(() {
+        _sentTo = email;
+        _isLoading = false;
+      });
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sentTo = null;
+        _formError = e.error.message;
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -56,64 +72,71 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final theme = Theme.of(context);
 
     return AuthCardLayout(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Center(child: IconBadge(icon: Icons.lock_reset, size: 64)),
-          const SizedBox(height: AppSpacing.medium),
-          Text(
-            AppStrings.resetTitle,
-            style: theme.textTheme.headlineSmall,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.tiny),
-          Text(
-            AppStrings.resetSubtitle,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.large),
-          AppTextField(
-            label: AppStrings.emailLabel,
-            hint: AppStrings.emailHint,
-            controller: _emailController,
-            prefixIcon: Icons.mail_outline,
-            errorText: _emailError,
-            autofocus: true,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.send,
-            autofillHints: const [AutofillHints.email],
-            onChanged: (_) => setState(() => _emailError = null),
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_sentTo != null) ...[
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _autovalidateMode,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: IconBadge(icon: Icons.lock_reset, size: 64)),
             const SizedBox(height: AppSpacing.medium),
-            StatusBanner(
-              type: StatusBannerType.success,
-              message: AppStrings.resetEmailSent(_sentTo!),
+            Text(
+              AppStrings.resetTitle,
+              style: theme.textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.tiny),
+            Text(
+              AppStrings.resetSubtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.large),
+            AppTextField(
+              label: AppStrings.emailLabel,
+              hint: AppStrings.emailHint,
+              controller: _emailController,
+              prefixIcon: Icons.mail_outline,
+              validator: Validators.email,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.send,
+              autofillHints: const [AutofillHints.email],
+              onSubmitted: (_) => _submit(),
+            ),
+            if (_formError != null) ...[
+              const SizedBox(height: AppSpacing.medium),
+              StatusBanner(message: _formError!),
+            ],
+            if (_sentTo != null) ...[
+              const SizedBox(height: AppSpacing.medium),
+              StatusBanner(
+                type: StatusBannerType.success,
+                message: AppStrings.resetEmailSent(_sentTo!),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.medium),
+            AppButton(
+              label: _sentTo == null
+                  ? AppStrings.sendResetLink
+                  : AppStrings.resendResetLink,
+              icon: Icons.send_outlined,
+              onPressed: _submit,
+              isLoading: _isLoading,
+              expanded: true,
+            ),
+            const SizedBox(height: AppSpacing.medium),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text(AppStrings.returnToSignIn),
+              ),
             ),
           ],
-          const SizedBox(height: AppSpacing.medium),
-          AppButton(
-            label: _sentTo == null
-                ? AppStrings.sendResetLink
-                : AppStrings.resendResetLink,
-            icon: Icons.send_outlined,
-            onPressed: _submit,
-            isLoading: _isLoading,
-            expanded: true,
-          ),
-          const SizedBox(height: AppSpacing.medium),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: const Text(AppStrings.returnToSignIn),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

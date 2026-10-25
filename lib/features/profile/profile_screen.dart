@@ -33,7 +33,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const _leftColumnWidth = 336.0;
 
   /// Зберігає стан форми, коли розкладка перемикається між колонками.
-  final _formKey = GlobalKey();
+  final _formCardKey = GlobalKey();
   String? _photoError;
 
   Future<void> _pickPhoto() async {
@@ -84,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onChangePassword: _changePassword,
       onSignOut: _signOut,
     );
-    final form = ProfileFormCard(key: _formKey, user: widget.user);
+    final form = ProfileFormCard(key: _formCardKey, user: widget.user);
 
     return CallbackShortcuts(
       bindings: {

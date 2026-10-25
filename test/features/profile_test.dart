@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
+import 'package:study_materials_catalog/data/repositories/auth_repository.dart';
 import 'package:study_materials_catalog/features/auth/login_screen.dart';
 import 'package:study_materials_catalog/features/profile/profile_screen.dart';
 
@@ -99,6 +100,34 @@ void main() {
 
     expect(find.text(AppStrings.changePasswordTitle), findsNothing);
     expect(find.text(AppStrings.passwordChanged), findsOneWidget);
+  });
+
+  testWidgets('password change explains that a recent sign-in is needed', (
+    tester,
+  ) async {
+    final auth = await pumpApp(tester, user: MockData.demoUser);
+    await _openProfile(tester);
+    await tester.tap(find.text(AppStrings.change));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      fieldWithLabel(AppStrings.currentPasswordLabel),
+      MockData.demoPassword,
+    );
+    await tester.enterText(
+      fieldWithLabel(AppStrings.newPasswordLabel),
+      'newpass123',
+    );
+    await tester.enterText(
+      fieldWithLabel(AppStrings.confirmNewPasswordLabel),
+      'newpass123',
+    );
+    auth.failNextWith = AuthError.requiresRecentLogin;
+    await tester.tap(find.text(AppStrings.changePasswordAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.requiresRecentLogin), findsOneWidget);
+    expect(find.text(AppStrings.changePasswordTitle), findsOneWidget);
   });
 
   testWidgets('sign-out asks for confirmation and opens sign-in', (
