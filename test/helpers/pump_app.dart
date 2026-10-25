@@ -3,13 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:study_materials_catalog/app.dart';
 import 'package:study_materials_catalog/data/models/user_profile.dart';
-import 'package:study_materials_catalog/data/services/catalog_repository.dart';
-import 'package:study_materials_catalog/data/services/mock_auth_service.dart';
+import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
+import 'package:study_materials_catalog/data/repositories/mock_auth_repository.dart';
 import 'package:study_materials_catalog/data/services/photo_picker.dart';
 
 /// Запускає застосунок із заглушками без затримок у вікні [size].
 /// Якщо задано [user], сесія вже активна і відкривається головне вікно.
-Future<MockAuthService> pumpApp(
+Future<MockAuthRepository> pumpApp(
   WidgetTester tester, {
   UserProfile? user,
   Size size = const Size(1280, 800),
@@ -18,7 +18,7 @@ Future<MockAuthService> pumpApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final auth = MockAuthService(latency: Duration.zero, initialUser: user);
+  final auth = MockAuthRepository(latency: Duration.zero, initialUser: user);
   await tester.pumpWidget(
     StudyMaterialsApp(
       auth: auth,

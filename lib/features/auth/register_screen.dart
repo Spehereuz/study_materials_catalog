@@ -8,7 +8,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/password_field.dart';
-import '../../data/services/auth_service.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../shell/app_shell.dart';
 import 'widgets/auth_switch_prompt.dart';
 
@@ -61,7 +61,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await AppScope.of(context).auth.register(
+      await AppScope.of(context).auth.signUp(
         name: _nameController.text,
         email: _emailController.text,
         password: _passwordController.text,

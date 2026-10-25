@@ -6,7 +6,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/password_field.dart';
-import '../../../data/services/auth_service.dart';
+import '../../../data/repositories/auth_repository.dart';
 
 /// Відкриває діалог зміни пароля S11. Повертає `true`, якщо пароль змінено.
 Future<bool> showChangePasswordDialog(BuildContext context) async {

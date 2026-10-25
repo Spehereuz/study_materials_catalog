@@ -12,7 +12,7 @@ import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/labeled_divider.dart';
 import '../../core/widgets/password_field.dart';
 import '../../core/widgets/status_banner.dart';
-import '../../data/services/auth_service.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../shell/app_shell.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';

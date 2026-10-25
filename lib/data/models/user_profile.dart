@@ -7,9 +7,10 @@ class UserProfile {
     required this.id,
     required this.name,
     required this.email,
-    required this.passwordChangedAt,
     this.institution = '',
     this.group = '',
+    this.photoUrl,
+    this.passwordChangedAt,
   });
 
   final String id;
@@ -17,7 +18,12 @@ class UserProfile {
   final String email;
   final String institution;
   final String group;
-  final DateTime passwordChangedAt;
+
+  /// HTTPS-посилання на фото або `null` для аватара з ініціалами.
+  final String? photoUrl;
+
+  /// `null`, якщо дата невідома (Firebase Auth її не зберігає).
+  final DateTime? passwordChangedAt;
 
   /// Ім'я без прізвища — для привітання на головному екрані.
   String get firstName => _words.isEmpty ? '' : _words.first;
@@ -31,10 +37,12 @@ class UserProfile {
   List<String> get _words =>
       name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
 
+  /// [photoUrl] передається як функція, щоб можна було скинути фото в `null`.
   UserProfile copyWith({
     String? name,
     String? institution,
     String? group,
+    ValueGetter<String?>? photoUrl,
     DateTime? passwordChangedAt,
   }) {
     return UserProfile(
@@ -43,6 +51,7 @@ class UserProfile {
       email: email,
       institution: institution ?? this.institution,
       group: group ?? this.group,
+      photoUrl: photoUrl == null ? this.photoUrl : photoUrl(),
       passwordChangedAt: passwordChangedAt ?? this.passwordChangedAt,
     );
   }

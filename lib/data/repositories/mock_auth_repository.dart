@@ -1,13 +1,13 @@
 import '../mock/mock_data.dart';
 import '../models/user_profile.dart';
-import 'auth_service.dart';
+import 'auth_repository.dart';
 
-/// Заглушка автентифікації: облікові записи зберігаються в пам'яті,
-/// мережеві запити імітуються затримкою [latency].
-class MockAuthService extends AuthService {
+/// Заглушка автентифікації для тестів: облікові записи зберігаються
+/// в пам'яті, мережеві запити імітуються затримкою [latency].
+class MockAuthRepository extends AuthRepository {
   /// [initialUser] — користувач уже активної сесії (FR-02), наприклад
   /// для тестів головного екрана без проходження входу.
-  MockAuthService({
+  MockAuthRepository({
     this.latency = const Duration(milliseconds: 600),
     UserProfile? initialUser,
     DateTime Function()? clock,
@@ -28,21 +28,17 @@ class MockAuthService extends AuthService {
   UserProfile? get currentUser => _currentUser;
 
   @override
-  Future<UserProfile> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     await _simulateNetwork();
     final account = _accounts[_normalize(email)];
     if (account == null || account.password != password) {
       throw const AuthException(AuthError.invalidCredentials);
     }
     _setCurrent(account.profile);
-    return account.profile;
   }
 
   @override
-  Future<UserProfile> register({
+  Future<void> signUp({
     required String name,
     required String email,
     required String password,
@@ -60,11 +56,10 @@ class MockAuthService extends AuthService {
     );
     _accounts[key] = _Account(profile, password);
     _setCurrent(profile);
-    return profile;
   }
 
   @override
-  Future<void> sendPasswordReset(String email) => _simulateNetwork();
+  Future<void> sendPasswordResetEmail(String email) => _simulateNetwork();
 
   @override
   Future<void> changePassword({
@@ -81,19 +76,25 @@ class MockAuthService extends AuthService {
   }
 
   @override
-  Future<UserProfile> updateProfile({
+  Future<void> updateProfile({
     required String name,
     required String institution,
     required String group,
   }) async {
     await _simulateNetwork();
-    final updated = _requireUser().copyWith(
-      name: name.trim(),
-      institution: institution.trim(),
-      group: group.trim(),
+    _setCurrent(
+      _requireUser().copyWith(
+        name: name.trim(),
+        institution: institution.trim(),
+        group: group.trim(),
+      ),
     );
-    _setCurrent(updated);
-    return updated;
+  }
+
+  @override
+  Future<void> updatePhotoUrl(String? url) async {
+    await _simulateNetwork();
+    _setCurrent(_requireUser().copyWith(photoUrl: () => url));
   }
 
   @override

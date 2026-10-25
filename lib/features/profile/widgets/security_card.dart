@@ -15,7 +15,8 @@ class SecurityCard extends StatelessWidget {
     required this.onSignOut,
   });
 
-  final DateTime passwordChangedAt;
+  /// `null`, якщо дата зміни невідома — тоді підпис під «Пароль» не показується.
+  final DateTime? passwordChangedAt;
   final VoidCallback onChangePassword;
   final VoidCallback onSignOut;
 
@@ -43,12 +44,15 @@ class SecurityCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    Text(
-                      AppStrings.passwordChangedOn(
-                        DateFormatter.full(passwordChangedAt),
+                    if (passwordChangedAt case final changedAt?)
+                      Text(
+                        AppStrings.passwordChangedOn(
+                          DateFormatter.full(changedAt),
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
                       ),
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
                   ],
                 ),
               ),

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
-import 'data/services/auth_service.dart';
-import 'data/services/catalog_repository.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/catalog_repository.dart';
 import 'data/services/photo_picker.dart';
 
 /// Надає сервіси застосунку всьому дереву віджетів.
@@ -15,7 +15,7 @@ class AppScope extends InheritedWidget {
     required super.child,
   });
 
-  final AuthService auth;
+  final AuthRepository auth;
   final CatalogRepository catalog;
   final PhotoPicker photoPicker;
 

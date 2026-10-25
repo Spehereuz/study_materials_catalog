@@ -43,7 +43,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     final email = _emailController.text.trim();
     setState(() => _isLoading = true);
-    await AppScope.of(context).auth.sendPasswordReset(email);
+    await AppScope.of(context).auth.sendPasswordResetEmail(email);
     if (!mounted) return;
     setState(() {
       _sentTo = email;

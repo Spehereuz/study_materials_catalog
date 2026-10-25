@@ -2,23 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
 import 'package:study_materials_catalog/data/models/catalog_snapshot.dart';
-import 'package:study_materials_catalog/data/services/auth_service.dart';
-import 'package:study_materials_catalog/data/services/catalog_repository.dart';
-import 'package:study_materials_catalog/data/services/mock_auth_service.dart';
+import 'package:study_materials_catalog/data/repositories/auth_repository.dart';
+import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
+import 'package:study_materials_catalog/data/repositories/mock_auth_repository.dart';
 
 void main() {
-  late MockAuthService auth;
+  late MockAuthRepository auth;
 
-  setUp(() => auth = MockAuthService(latency: Duration.zero));
+  setUp(() => auth = MockAuthRepository(latency: Duration.zero));
 
   test('signs in with demo credentials, e-mail is case-insensitive', () async {
-    final user = await auth.signIn(
+    await auth.signIn(
       email: ' VLAD@example.com ',
       password: MockData.demoPassword,
     );
 
+    final user = auth.currentUser!;
     expect(user.id, MockData.demoUserId);
-    expect(auth.currentUser, user);
     expect(user.initials, 'ВГ');
     expect(user.firstName, 'Владислав');
   });
@@ -36,22 +36,27 @@ void main() {
     );
   });
 
-  test('registers a new account once', () async {
-    final user = await auth.register(
+  test('signs up a new account once', () async {
+    await auth.signUp(
       name: ' Олена Коваль ',
       email: 'olena@example.com',
       password: 'secret123',
     );
-    expect(user.name, 'Олена Коваль');
-    expect(auth.currentUser, user);
+    expect(auth.currentUser?.name, 'Олена Коваль');
 
     expect(
-      auth.register(
+      auth.signUp(
         name: 'Олена',
         email: 'OLENA@example.com',
         password: 'secret123',
       ),
-      throwsA(isA<AuthException>()),
+      throwsA(
+        isA<AuthException>().having(
+          (e) => e.error,
+          'error',
+          AuthError.emailAlreadyInUse,
+        ),
+      ),
     );
   });
 
@@ -63,7 +68,13 @@ void main() {
 
     await expectLater(
       auth.changePassword(currentPassword: 'nope', newPassword: 'newpass123'),
-      throwsA(isA<AuthException>()),
+      throwsA(
+        isA<AuthException>().having(
+          (e) => e.error,
+          'error',
+          AuthError.wrongPassword,
+        ),
+      ),
     );
     await auth.changePassword(
       currentPassword: MockData.demoPassword,
@@ -72,11 +83,22 @@ void main() {
     await auth.signOut();
     expect(auth.currentUser, isNull);
 
-    final user = await auth.signIn(
+    await auth.signIn(email: MockData.demoEmail, password: 'newpass123');
+    expect(auth.currentUser?.email, MockData.demoEmail);
+  });
+
+  test('sets and removes the profile photo URL', () async {
+    await auth.signIn(
       email: MockData.demoEmail,
-      password: 'newpass123',
+      password: MockData.demoPassword,
     );
-    expect(user.email, MockData.demoEmail);
+
+    await auth.updatePhotoUrl('https://example.com/avatar.png');
+    expect(auth.currentUser?.photoUrl, 'https://example.com/avatar.png');
+
+    await auth.updatePhotoUrl(null);
+    expect(auth.currentUser?.photoUrl, isNull);
+    expect(auth.currentUser?.name, MockData.demoUser.name);
   });
 
   test(
@@ -91,12 +113,12 @@ void main() {
       expect(demo.recent.first.title, 'Лекція 3. Віджети у Flutter');
       expect(demo.favorites, hasLength(3));
 
-      final newUser = await auth.register(
+      await auth.signUp(
         name: 'Олена',
         email: 'olena@example.com',
         password: 'secret123',
       );
-      expect(await repository.fetch(newUser), CatalogSnapshot.empty);
+      expect(await repository.fetch(auth.currentUser!), CatalogSnapshot.empty);
     },
   );
 }

@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_scope.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
-import 'data/services/auth_service.dart';
-import 'data/services/catalog_repository.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/catalog_repository.dart';
 import 'data/services/photo_picker.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
@@ -19,7 +19,7 @@ class StudyMaterialsApp extends StatelessWidget {
     required this.photoPicker,
   });
 
-  final AuthService auth;
+  final AuthRepository auth;
   final CatalogRepository catalog;
   final PhotoPicker photoPicker;
 

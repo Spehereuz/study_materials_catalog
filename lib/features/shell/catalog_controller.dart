@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/user_profile.dart';
-import '../../data/services/catalog_repository.dart';
+import '../../data/repositories/catalog_repository.dart';
 
 /// Стан каталогу для головного вікна: завантаження і позначки «Обране».
 class CatalogController extends ChangeNotifier {
