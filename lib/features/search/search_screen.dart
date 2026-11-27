@@ -129,21 +129,30 @@ class _SearchScreenState extends State<SearchScreen> {
                             onSelectionChanged: (selection) =>
                                 setState(() => _filter = selection.single),
                           ),
-                          DropdownButton<String?>(
-                            value: _disciplineId,
-                            underline: const SizedBox.shrink(),
-                            items: [
-                              const DropdownMenuItem(
-                                child: Text(AppStrings.allDisciplinesFilter),
-                              ),
-                              for (final d in snapshot.disciplines)
-                                DropdownMenuItem(
-                                  value: d.id,
-                                  child: Text(d.title),
+                          // Довгі назви дисциплін обрізаються, щоб список
+                          // уміщався у вузькому вікні.
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 280),
+                            child: DropdownButton<String?>(
+                              value: _disciplineId,
+                              isExpanded: true,
+                              underline: const SizedBox.shrink(),
+                              items: [
+                                const DropdownMenuItem(
+                                  child: Text(AppStrings.allDisciplinesFilter),
                                 ),
-                            ],
-                            onChanged: (id) =>
-                                setState(() => _disciplineId = id),
+                                for (final d in snapshot.disciplines)
+                                  DropdownMenuItem(
+                                    value: d.id,
+                                    child: Text(
+                                      d.title,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (id) =>
+                                  setState(() => _disciplineId = id),
+                            ),
                           ),
                           DropdownButton<String?>(
                             value: _tag,
