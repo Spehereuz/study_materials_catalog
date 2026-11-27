@@ -5,20 +5,29 @@ import 'app.dart';
 import 'data/repositories/catalog_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/services/analytics_service.dart';
+import 'data/services/error_reporter.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // Необроблені помилки Flutter і Dart надсилаються в Crashlytics як фатальні.
+  final errors = CrashlyticsErrorReporter()..handleUncaughtErrors();
+
   // Перший екран залежить від збереженої сесії (FR-02), тому чекаємо,
   // доки Firebase Auth її прочитає.
-  final auth = FirebaseAuthRepository();
+  final auth = FirebaseAuthRepository(errors: errors);
   await auth.restoreSession();
 
-  // Події аналітики прив'язуються до uid поточного користувача.
+  // Події аналітики та звіти про помилки прив'язуються до uid користувача.
   final analytics = FirebaseAnalyticsService();
-  void syncUserId() => analytics.setUserId(auth.currentUser?.id);
+  void syncUserId() {
+    final userId = auth.currentUser?.id;
+    analytics.setUserId(userId);
+    errors.setUserId(userId ?? '');
+  }
+
   auth.addListener(syncUserId);
   syncUserId();
 
@@ -28,6 +37,7 @@ Future<void> main() async {
       // Дані каталогу — заглушка до інтеграції з Cloud Firestore.
       catalog: MockCatalogRepository(demoForAllUsers: true),
       analytics: analytics,
+      errors: errors,
     ),
   );
 }

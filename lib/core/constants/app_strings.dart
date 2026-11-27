@@ -195,6 +195,18 @@ abstract final class AppStrings {
   static const comingSoonSettings =
       'Тут можна буде обрати тему оформлення та мову інтерфейсу.';
 
+  // Налаштування: діагностика звітів про помилки
+  static const diagnostics = 'Діагностика';
+  static const diagnosticsHint =
+      'Перевірка звітів про помилки у Firebase Crashlytics. Нефатальна '
+      'помилка надсилається одразу, звіт про збій — під час наступного '
+      'запуску застосунку.';
+  static const sendTestError = 'Надіслати тестову помилку';
+  static const testErrorSent =
+      "Тестову помилку надіслано. Звіт з'явиться в Crashlytics за кілька хвилин";
+  static const causeTestCrash = 'Згенерувати тестовий збій';
+  static const testCrashReason = 'Тестова помилка з розділу «Діагностика»';
+
   // Валідація
   static const emailRequired = 'Введіть електронну пошту';
   static const emailInvalid = 'Некоректний формат електронної пошти';

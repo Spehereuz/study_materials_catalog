@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/catalog_repository.dart';
 import 'data/services/analytics_service.dart';
+import 'data/services/error_reporter.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
 
@@ -17,11 +18,13 @@ class StudyMaterialsApp extends StatelessWidget {
     required this.auth,
     required this.catalog,
     required this.analytics,
+    required this.errors,
   });
 
   final AuthRepository auth;
   final CatalogRepository catalog;
   final AnalyticsService analytics;
+  final ErrorReporter errors;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +32,7 @@ class StudyMaterialsApp extends StatelessWidget {
       auth: auth,
       catalog: catalog,
       analytics: analytics,
+      errors: errors,
       child: MaterialApp(
         title: AppStrings.appTitle,
         debugShowCheckedModeBanner: false,

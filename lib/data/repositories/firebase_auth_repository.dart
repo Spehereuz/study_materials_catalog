@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user_profile.dart';
+import '../services/error_reporter.dart';
 import 'auth_repository.dart';
 import 'profile_details_repository.dart';
 
@@ -16,12 +17,14 @@ import 'profile_details_repository.dart';
 /// й дату зміни пароля — [ProfileDetailsRepository]. Сесія зберігається
 /// в Keychain і відновлюється під час запуску ([restoreSession]).
 /// Вхід через Google виконує пакет google_sign_in, а Firebase отримує
-/// його ID-токен як [AuthCredential].
+/// його ID-токен як [AuthCredential]. Неочікувані помилки, які екран
+/// показує як «Не вдалося виконати дію», надсилаються в [ErrorReporter].
 class FirebaseAuthRepository extends AuthRepository {
   FirebaseAuthRepository({
     FirebaseAuth? auth,
     GoogleSignIn? google,
     ProfileDetailsRepository? details,
+    this._errors,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _google = google ?? GoogleSignIn.instance,
        _details = details ?? InMemoryProfileDetailsRepository();
@@ -29,6 +32,7 @@ class FirebaseAuthRepository extends AuthRepository {
   final FirebaseAuth _auth;
   final GoogleSignIn _google;
   final ProfileDetailsRepository _details;
+  final ErrorReporter? _errors;
   Future<void>? _googleInitialization;
   StreamSubscription<User?>? _subscription;
   UserProfile? _currentUser;
@@ -114,11 +118,11 @@ class FirebaseAuthRepository extends AuthRepository {
       return GoogleAuthProvider.credential(
         idToken: account.authentication.idToken,
       );
-    } on GoogleSignInException catch (e) {
+    } on GoogleSignInException catch (e, stack) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw const AuthException(AuthError.cancelled);
       }
-      debugPrint('GoogleSignInException(${e.code}): ${e.description}');
+      await _report(e, stack, 'Google Sign-In: ${e.code.name}');
       throw const AuthException(AuthError.unknown);
     }
   }
@@ -207,7 +211,12 @@ class FirebaseAuthRepository extends AuthRepository {
       final response = await request.close();
       final body = await response.transform(utf8.decoder).join();
       if (response.statusCode != HttpStatus.ok) {
-        debugPrint('accounts:update ${response.statusCode}: $body');
+        // Тіло відповіді містить лише код помилки сервера, без токена.
+        await _report(
+          HttpException('accounts:update ${response.statusCode}: $body'),
+          StackTrace.current,
+          'Видалення фото профілю',
+        );
         throw const AuthException(AuthError.unknown);
       }
     } on IOException {
@@ -262,19 +271,25 @@ class FirebaseAuthRepository extends AuthRepository {
   User _requireUser() =>
       _auth.currentUser ?? (throw StateError('No signed-in user'));
 
+  /// Нефатальна помилка: застосунок показав повідомлення і працює далі.
+  Future<void> _report(Object error, StackTrace stack, String reason) async {
+    debugPrint('$reason: $error');
+    await _errors?.recordError(error, stack, reason: reason);
+  }
+
   /// Виконує запит до Firebase і замінює [FirebaseAuthException] на
   /// [AuthException]. [invalidCredentials] уточнює значення помилки
   /// «неправильні облікові дані» для конкретної операції.
-  static Future<T> _run<T>(
+  Future<T> _run<T>(
     Future<T> Function() request, {
     AuthError invalidCredentials = AuthError.invalidCredentials,
   }) async {
     try {
       return await request();
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stack) {
       final error = authErrorFromCode(e.code);
       if (error == AuthError.unknown) {
-        debugPrint('FirebaseAuthException(${e.code}): ${e.message}');
+        await _report(e, stack, 'FirebaseAuthException: ${e.code}');
       }
       throw AuthException(
         error == AuthError.invalidCredentials ? invalidCredentials : error,

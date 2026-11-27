@@ -12,6 +12,7 @@ import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 import '../placeholder/coming_soon_screen.dart';
 import '../profile/profile_screen.dart';
+import '../settings/settings_screen.dart';
 import 'app_section.dart';
 import 'catalog_controller.dart';
 import 'widgets/app_rail.dart';
@@ -73,7 +74,9 @@ class _AppShellState extends State<AppShell> {
 
   /// Розділи перемикаються без маршрутів, тому перегляд реєструється тут.
   void _logSection(AppSection section) {
-    unawaited(AppScope.of(context).analytics.logScreenView(section.name));
+    final scope = AppScope.of(context);
+    unawaited(scope.analytics.logScreenView(section.name));
+    unawaited(scope.errors.log('screen: ${section.name}'));
   }
 
   @override
@@ -158,11 +161,7 @@ class _AppShellState extends State<AppShell> {
         user: user,
         snapshot: catalog.snapshot,
       ),
-      AppSection.settings => const ComingSoonScreen(
-        title: AppStrings.navSettings,
-        icon: Icons.settings_outlined,
-        message: AppStrings.comingSoonSettings,
-      ),
+      AppSection.settings => const SettingsScreen(),
     };
   }
 }
