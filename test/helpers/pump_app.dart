@@ -6,12 +6,15 @@ import 'package:study_materials_catalog/data/models/user_profile.dart';
 import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
 import 'package:study_materials_catalog/data/repositories/mock_auth_repository.dart';
 
+import 'fake_analytics.dart';
+
 /// Запускає застосунок із заглушками без затримок у вікні [size].
 /// Якщо задано [user], сесія вже активна і відкривається головне вікно.
 Future<MockAuthRepository> pumpApp(
   WidgetTester tester, {
   UserProfile? user,
   Size size = const Size(1280, 800),
+  FakeAnalytics? analytics,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -22,6 +25,7 @@ Future<MockAuthRepository> pumpApp(
     StudyMaterialsApp(
       auth: auth,
       catalog: MockCatalogRepository(latency: Duration.zero),
+      analytics: analytics ?? FakeAnalytics(),
     ),
   );
   await tester.pumpAndSettle();

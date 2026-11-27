@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_scope.dart';
@@ -8,6 +10,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/password_field.dart';
 import '../../../core/widgets/status_banner.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/services/analytics_service.dart';
 import '../../auth/auth_error_text.dart';
 
 /// Відкриває діалог зміни пароля S11. Повертає `true`, якщо пароль змінено.
@@ -89,6 +92,13 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
         );
       }
       if (!mounted) return;
+      unawaited(
+        AppScope.of(context).analytics.logEvent(
+          widget.setInitialPassword
+              ? AnalyticsEvents.passwordSet
+              : AnalyticsEvents.passwordChanged,
+        ),
+      );
       Navigator.of(context).pop(true);
     } on AuthException catch (e) {
       if (!mounted) return;

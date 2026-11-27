@@ -11,6 +11,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/status_banner.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/services/analytics_service.dart';
 import '../../auth/auth_error_text.dart';
 
 /// Джерело зображення за посиланням. У тестах підміняється, бо мережа
@@ -139,6 +140,15 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
     try {
       await AppScope.of(context).auth.updatePhotoUrl(_selectedUrl);
       if (!mounted) return;
+      final isPreset = AppAvatars.presets.contains(_selectedUrl);
+      unawaited(
+        AppScope.of(context).analytics
+            .logEvent(AnalyticsEvents.profilePhotoChanged, {
+              AnalyticsEvents.paramSource: isPreset
+                  ? AnalyticsEvents.sourcePreset
+                  : AnalyticsEvents.sourceCustom,
+            }),
+      );
       Navigator.of(context).pop(true);
     } on AuthException catch (e) {
       if (!mounted) return;

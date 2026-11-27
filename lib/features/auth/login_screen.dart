@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -12,6 +14,8 @@ import '../../core/widgets/labeled_divider.dart';
 import '../../core/widgets/password_field.dart';
 import '../../core/widgets/status_banner.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/analytics_service.dart';
+import '../screen_view_logger.dart';
 import '../shell/app_shell.dart';
 import 'auth_error_text.dart';
 import 'forgot_password_screen.dart';
@@ -26,7 +30,10 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with ScreenViewLogger {
+  @override
+  String get screenName => 'login';
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -62,6 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     final auth = AppScope.of(context).auth;
     await _signIn(
+      AnalyticsEvents.methodPassword,
       () => auth.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
@@ -75,14 +83,18 @@ class _LoginScreenState extends State<LoginScreen> {
       _formError = null;
       _isGoogleLoading = true;
     });
-    await _signIn(AppScope.of(context).auth.signInWithGoogle);
+    await _signIn(
+      AnalyticsEvents.methodGoogle,
+      AppScope.of(context).auth.signInWithGoogle,
+    );
   }
 
   /// Виконує вхід і відкриває головне вікно або показує причину помилки.
-  Future<void> _signIn(Future<void> Function() request) async {
+  Future<void> _signIn(String method, Future<void> Function() request) async {
     try {
       await request();
       if (!mounted) return;
+      unawaited(AppScope.of(context).analytics.logLogin(method));
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const AppShell()),
         (_) => false,

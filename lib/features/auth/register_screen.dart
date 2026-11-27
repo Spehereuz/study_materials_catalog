@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -10,6 +12,8 @@ import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/password_field.dart';
 import '../../core/widgets/status_banner.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/analytics_service.dart';
+import '../screen_view_logger.dart';
 import '../shell/app_shell.dart';
 import 'auth_error_text.dart';
 import 'widgets/auth_switch_prompt.dart';
@@ -22,7 +26,10 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen> with ScreenViewLogger {
+  @override
+  String get screenName => 'register';
+
   /// Ключ створюється один раз у стані, а не в build(), щоб форма
   /// зберігала значення й помилки полів між перебудовами.
   final _formKey = GlobalKey<FormState>();
@@ -68,6 +75,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
+      unawaited(
+        AppScope.of(context).analytics
+            .logSignUp(AnalyticsEvents.methodPassword),
+      );
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const AppShell()),
         (_) => false,

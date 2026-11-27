@@ -5,6 +5,7 @@ import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/catalog_repository.dart';
+import 'data/services/analytics_service.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
 
@@ -15,16 +16,19 @@ class StudyMaterialsApp extends StatelessWidget {
     super.key,
     required this.auth,
     required this.catalog,
+    required this.analytics,
   });
 
   final AuthRepository auth;
   final CatalogRepository catalog;
+  final AnalyticsService analytics;
 
   @override
   Widget build(BuildContext context) {
     return AppScope(
       auth: auth,
       catalog: catalog,
+      analytics: analytics,
       child: MaterialApp(
         title: AppStrings.appTitle,
         debugShowCheckedModeBanner: false,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -42,6 +44,7 @@ class _AppShellState extends State<AppShell> {
     if (user != null) catalog.load(user);
     _catalog = catalog;
     _auth = scope.auth..addListener(_onAuthChanged);
+    _logSection(_section);
   }
 
   @override
@@ -63,7 +66,14 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _select(AppSection section) {
-    if (section != _section) setState(() => _section = section);
+    if (section == _section) return;
+    setState(() => _section = section);
+    _logSection(section);
+  }
+
+  /// Розділи перемикаються без маршрутів, тому перегляд реєструється тут.
+  void _logSection(AppSection section) {
+    unawaited(AppScope.of(context).analytics.logScreenView(section.name));
   }
 
   @override

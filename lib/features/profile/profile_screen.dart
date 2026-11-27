@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +12,7 @@ import '../../core/widgets/page_header.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/analytics_service.dart';
 import '../auth/auth_error_text.dart';
 import 'widgets/change_password_dialog.dart';
 import 'widgets/change_photo_dialog.dart';
@@ -50,6 +53,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String message = AppStrings.photoRemoved;
     try {
       await AppScope.of(context).auth.updatePhotoUrl(null);
+      if (mounted) {
+        unawaited(
+          AppScope.of(context).analytics
+              .logEvent(AnalyticsEvents.profilePhotoRemoved),
+        );
+      }
     } on AuthException catch (e) {
       message = e.error.message;
     }
@@ -77,6 +86,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String? message = AppStrings.googleLinked;
     try {
       await AppScope.of(context).auth.linkGoogle();
+      if (mounted) {
+        unawaited(
+          AppScope.of(context).analytics.logEvent(
+            AnalyticsEvents.signInMethodLinked,
+            {AnalyticsEvents.paramMethod: AnalyticsEvents.methodGoogle},
+          ),
+        );
+      }
     } on AuthException catch (e) {
       message = e.error == AuthError.cancelled ? null : e.error.message;
     }
@@ -96,7 +113,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!confirmed || !mounted) return;
 
     // Екран входу відкриває оболонка, коли сесія завершується.
-    await AppScope.of(context).auth.signOut();
+    final scope = AppScope.of(context);
+    unawaited(scope.analytics.logEvent(AnalyticsEvents.signOut));
+    await scope.auth.signOut();
   }
 
   @override

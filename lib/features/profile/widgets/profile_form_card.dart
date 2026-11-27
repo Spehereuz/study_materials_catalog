@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app_scope.dart';
@@ -10,6 +12,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/services/analytics_service.dart';
 import '../../auth/auth_error_text.dart';
 
 /// Форма «Дані профілю»: ім'я, група, навчальний заклад (FR-05).
@@ -69,6 +72,12 @@ class _ProfileFormCardState extends State<ProfileFormCard> {
         institution: _institutionController.text.trim(),
         group: _groupController.text.trim(),
       );
+      if (mounted) {
+        unawaited(
+          AppScope.of(context).analytics
+              .logEvent(AnalyticsEvents.profileUpdated),
+        );
+      }
     } on AuthException catch (e) {
       message = e.error.message;
     }

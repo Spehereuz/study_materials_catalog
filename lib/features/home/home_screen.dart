@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app_scope.dart';
+
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
@@ -9,6 +11,7 @@ import '../../core/widgets/page_header.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/study_material.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/services/analytics_service.dart';
 import '../shell/app_section.dart';
 import '../shell/catalog_controller.dart';
 import 'widgets/disciplines_grid.dart';
@@ -127,8 +130,14 @@ class HomeScreen extends StatelessWidget {
       snapshot: snapshot,
       onShowAll: () => onOpenSection(AppSection.search),
       onOpen: openMaterial,
-      onFavoriteChanged: (material, value) =>
-          catalog.setFavorite(material.id, value: value),
+      onFavoriteChanged: (material, value) {
+        catalog.setFavorite(material.id, value: value);
+        AppScope.of(context).analytics
+            .logEvent(AnalyticsEvents.favoriteToggled, {
+              AnalyticsEvents.paramMaterialId: material.id,
+              AnalyticsEvents.paramFavorite: value ? 1 : 0,
+            });
+      },
     );
     final favorites = FavoritesCard(snapshot: snapshot, onOpen: openMaterial);
 

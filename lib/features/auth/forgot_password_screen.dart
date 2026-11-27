@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
@@ -10,6 +12,8 @@ import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/icon_badge.dart';
 import '../../core/widgets/status_banner.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/analytics_service.dart';
+import '../screen_view_logger.dart';
 import 'auth_error_text.dart';
 
 /// Екран відновлення пароля S3 (FR-03).
@@ -23,7 +27,11 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
+    with ScreenViewLogger {
+  @override
+  String get screenName => 'forgot_password';
+
   final _formKey = GlobalKey<FormState>();
   late final _emailController = TextEditingController(
     text: widget.initialEmail,
@@ -53,6 +61,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       await AppScope.of(context).auth.sendPasswordResetEmail(email);
       if (!mounted) return;
+      unawaited(
+        AppScope.of(context).analytics
+            .logEvent(AnalyticsEvents.passwordResetRequested),
+      );
       setState(() {
         _sentTo = email;
         _isLoading = false;
