@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
+import 'package:study_materials_catalog/features/auth/login_screen.dart';
 import 'package:study_materials_catalog/features/shell/widgets/app_sidebar.dart';
 
 import '../helpers/pump_app.dart';
@@ -42,5 +43,15 @@ void main() {
       Navigator.of(tester.element(find.byType(AppSidebar))).canPop(),
       isFalse,
     );
+  });
+
+  testWidgets('ended session returns to the sign-in screen', (tester) async {
+    final auth = await pumpApp(tester, user: MockData.demoUser);
+
+    // Наприклад, обліковий запис видалили у Firebase Console.
+    await auth.signOut();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
   });
 }

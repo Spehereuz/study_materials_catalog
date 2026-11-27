@@ -10,7 +10,6 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/page_header.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/user_profile.dart';
-import '../auth/login_screen.dart';
 import 'widgets/change_password_dialog.dart';
 import 'widgets/profile_form_card.dart';
 import 'widgets/profile_summary_card.dart';
@@ -60,14 +59,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    // Після виходу оболонка перебудовується без користувача, тому
-    // навігатор беремо до очікування.
-    final navigator = Navigator.of(context);
+    // Екран входу відкриває оболонка, коли сесія завершується.
     await AppScope.of(context).auth.signOut();
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-      (_) => false,
-    );
   }
 
   @override

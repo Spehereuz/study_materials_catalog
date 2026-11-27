@@ -1,0 +1,236 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+
+import '../models/user_profile.dart';
+import 'auth_repository.dart';
+import 'profile_details_repository.dart';
+
+/// Реалізація [AuthRepository] через Firebase Authentication.
+///
+/// Ім'я, пошту й фото зберігає Firebase Auth, а навчальний заклад, групу
+/// й дату зміни пароля — [ProfileDetailsRepository]. Сесія зберігається
+/// в Keychain і відновлюється під час запуску ([restoreSession]).
+class FirebaseAuthRepository extends AuthRepository {
+  FirebaseAuthRepository({
+    FirebaseAuth? auth,
+    ProfileDetailsRepository? details,
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _details = details ?? InMemoryProfileDetailsRepository();
+
+  final FirebaseAuth _auth;
+  final ProfileDetailsRepository _details;
+  StreamSubscription<User?>? _subscription;
+  UserProfile? _currentUser;
+
+  @override
+  UserProfile? get currentUser => _currentUser;
+
+  /// Чекає, доки Firebase прочитає збережену сесію, і підписується
+  /// на зміни користувача (вхід, вихід, оновлення профілю).
+  Future<void> restoreSession() async {
+    await _auth.setLanguageCode('uk');
+    await _publish(await _auth.authStateChanges().first);
+    _subscription = _auth.userChanges().listen(_publish);
+  }
+
+  @override
+  Future<void> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    await _run(() async {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      final user = credential.user!;
+      await user.updateDisplayName(name);
+      await _details.save(
+        user.uid,
+        ProfileDetails(passwordChangedAt: DateTime.now()),
+      );
+    });
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    await _run(
+      () => _auth.signInWithEmailAndPassword(email: email, password: password),
+    );
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) =>
+      _run(() => _auth.sendPasswordResetEmail(email: email));
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _requireUser();
+    // Повторна автентифікація перевіряє поточний пароль і запобігає
+    // помилці requires-recent-login під час updatePassword().
+    await _run(
+      () => user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(
+          email: user.email!,
+          password: currentPassword,
+        ),
+      ),
+      invalidCredentials: AuthError.wrongPassword,
+    );
+    await _run(() => user.updatePassword(newPassword));
+
+    final details = await _details.fetch(user.uid);
+    await _details.save(
+      user.uid,
+      details.copyWith(passwordChangedAt: DateTime.now()),
+    );
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String name,
+    required String institution,
+    required String group,
+  }) async {
+    final user = _requireUser();
+    if (name != user.displayName) {
+      await _run(() => user.updateDisplayName(name));
+    }
+    final details = await _details.fetch(user.uid);
+    await _details.save(
+      user.uid,
+      details.copyWith(institution: institution, group: group),
+    );
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> updatePhotoUrl(String? url) async {
+    final user = _requireUser();
+    if (url != null) {
+      await _run(() => user.updatePhotoURL(url));
+    } else {
+      // Firebase Apple SDK не надсилає порожній photoURL, тому
+      // updatePhotoURL(null) на macOS фото не видаляє. Видаляємо атрибут
+      // через REST API Firebase Auth і перечитуємо користувача.
+      await _deletePhotoUrl(user);
+      await _run(user.reload);
+    }
+    await _publish(_auth.currentUser);
+  }
+
+  Future<void> _deletePhotoUrl(User user) async {
+    final idToken = await _run(user.getIdToken);
+    final endpoint = Uri.https(
+      'identitytoolkit.googleapis.com',
+      '/v1/accounts:update',
+      {'key': _auth.app.options.apiKey},
+    );
+    final client = HttpClient();
+    try {
+      final request = await client.postUrl(endpoint);
+      request.headers.contentType = ContentType.json;
+      request.write(
+        jsonEncode({
+          'idToken': idToken,
+          'deleteAttribute': ['PHOTO_URL'],
+        }),
+      );
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) {
+        debugPrint('accounts:update ${response.statusCode}: $body');
+        throw const AuthException(AuthError.unknown);
+      }
+    } on IOException {
+      throw const AuthException(AuthError.network);
+    } finally {
+      client.close();
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _run(_auth.signOut);
+    await _publish(null);
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  /// Перетворює користувача Firebase на [UserProfile] і сповіщає екрани.
+  Future<void> _publish(User? user) async {
+    if (user == null) {
+      _currentUser = null;
+    } else {
+      final details = await _details.fetch(user.uid);
+      _currentUser = UserProfile(
+        id: user.uid,
+        name: user.displayName ?? '',
+        email: user.email ?? '',
+        photoUrl: user.photoURL,
+        institution: details.institution,
+        group: details.group,
+        passwordChangedAt:
+            details.passwordChangedAt ?? user.metadata.creationTime,
+      );
+    }
+    notifyListeners();
+  }
+
+  User _requireUser() =>
+      _auth.currentUser ?? (throw StateError('No signed-in user'));
+
+  /// Виконує запит до Firebase і замінює [FirebaseAuthException] на
+  /// [AuthException]. [invalidCredentials] уточнює значення помилки
+  /// «неправильні облікові дані» для конкретної операції.
+  static Future<T> _run<T>(
+    Future<T> Function() request, {
+    AuthError invalidCredentials = AuthError.invalidCredentials,
+  }) async {
+    try {
+      return await request();
+    } on FirebaseAuthException catch (e) {
+      final error = authErrorFromCode(e.code);
+      if (error == AuthError.unknown) {
+        debugPrint('FirebaseAuthException(${e.code}): ${e.message}');
+      }
+      throw AuthException(
+        error == AuthError.invalidCredentials ? invalidCredentials : error,
+      );
+    }
+  }
+}
+
+/// Відповідність кодів [FirebaseAuthException] причинам [AuthError].
+@visibleForTesting
+AuthError authErrorFromCode(String code) => switch (code) {
+  // Із захистом від перебору email Firebase не розрізняє
+  // «немає користувача» і «неправильний пароль».
+  'invalid-credential' ||
+  'wrong-password' ||
+  'user-not-found' ||
+  'invalid-email' => AuthError.invalidCredentials,
+  'email-already-in-use' => AuthError.emailAlreadyInUse,
+  'weak-password' ||
+  'password-does-not-meet-requirements' => AuthError.weakPassword,
+  'requires-recent-login' => AuthError.requiresRecentLogin,
+  'too-many-requests' => AuthError.tooManyRequests,
+  'network-request-failed' => AuthError.network,
+  'user-disabled' => AuthError.userDisabled,
+  _ => AuthError.unknown,
+};

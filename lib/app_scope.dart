@@ -5,7 +5,7 @@ import 'data/repositories/catalog_repository.dart';
 import 'data/services/photo_picker.dart';
 
 /// Надає сервіси застосунку всьому дереву віджетів.
-/// Реалізації підставляються в `main.dart` (зараз — заглушки).
+/// Реалізації підставляються в `main.dart` (Firebase), а в тестах — заглушки.
 class AppScope extends InheritedWidget {
   const AppScope({
     super.key,

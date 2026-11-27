@@ -5,6 +5,8 @@ import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 import '../placeholder/coming_soon_screen.dart';
 import '../profile/profile_screen.dart';
@@ -28,6 +30,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   late AppSection _section = widget.initialSection;
   CatalogController? _catalog;
+  AuthRepository? _auth;
 
   @override
   void didChangeDependencies() {
@@ -38,12 +41,25 @@ class _AppShellState extends State<AppShell> {
     final user = scope.auth.currentUser;
     if (user != null) catalog.load(user);
     _catalog = catalog;
+    _auth = scope.auth..addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
+    _auth?.removeListener(_onAuthChanged);
     _catalog?.dispose();
     super.dispose();
+  }
+
+  /// Сесія завершилася: вихід у профілі (FR-04) або обліковий запис
+  /// видалено чи заблоковано в Firebase. Повертаємося до екрана входу.
+  void _onAuthChanged() {
+    if (_auth?.currentUser != null || !mounted) return;
+    _auth?.removeListener(_onAuthChanged);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
   }
 
   void _select(AppSection section) {
