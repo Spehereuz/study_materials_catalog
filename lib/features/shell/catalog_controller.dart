@@ -108,11 +108,11 @@ class CatalogController extends ChangeNotifier {
     );
   }
 
-  /// Змінює порядок тем після перетягування (FR-12).
+  /// Змінює порядок тем після перетягування (FR-12). [newIndex] —
+  /// позиція теми в списку, з якого її вже вилучено.
   void reorderTopics(String disciplineId, int oldIndex, int newIndex) {
     final ordered = _snapshot.topicsOf(disciplineId);
-    final moved = ordered.removeAt(oldIndex);
-    ordered.insert(newIndex > oldIndex ? newIndex - 1 : newIndex, moved);
+    ordered.insert(newIndex, ordered.removeAt(oldIndex));
     final orders = {for (final (i, t) in ordered.indexed) t.id: i + 1};
     _update(
       _snapshot.copyWith(

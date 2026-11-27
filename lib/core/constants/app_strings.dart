@@ -184,6 +184,61 @@ abstract final class AppStrings {
 
   static String passwordChangedOn(String date) => 'Змінено $date';
 
+  // Дисципліни, теми, матеріали (S5–S7)
+  static const back = 'Назад';
+  static const edit = 'Редагувати';
+  static const delete = 'Видалити';
+  static const sortBy = 'Сортування';
+  static const sortByTitle = 'За назвою';
+  static const sortBySemester = 'За семестром';
+  static const sortByUpdated = 'За датою зміни';
+  static const noDisciplinesMessage =
+      'Створіть першу дисципліну, щоб додавати до неї теми й матеріали.';
+  static const editDiscipline = 'Редагування дисципліни';
+  static const disciplineTitleLabel = 'Назва дисципліни';
+  static const teacherLabel = 'Викладач';
+  static const semesterLabel = 'Семестр';
+  static const colorLabel = 'Колір';
+  static const iconLabel = 'Іконка';
+  static const titleRequired = 'Введіть назву';
+  static const disciplineExists = 'Дисципліна з такою назвою вже існує';
+  static const deleteDisciplineTitle = 'Видалити дисципліну?';
+  static const newTopic = 'Нова тема';
+  static const editTopic = 'Редагування теми';
+  static const topicTitleLabel = 'Назва теми';
+  static const descriptionLabel = 'Опис';
+  static const noTopicsTitle = 'Поки що немає тем';
+  static const noTopicsMessage = 'Додайте тему, щоб групувати матеріали.';
+  static const reorderHint = 'Перетягніть тему, щоб змінити порядок';
+  static const deleteTopicTitle = 'Видалити тему?';
+  static const filterAll = 'Усі';
+  static const filterNotes = 'Конспекти';
+  static const filterLinks = 'Посилання';
+  static const filterFiles = 'Файли';
+  static const noMaterialsTitle = 'Немає матеріалів';
+  static const noMaterialsMessage =
+      'Додайте конспект, посилання або файли до цієї теми.';
+  static const noFilteredMaterials = 'Матеріалів цього типу в темі немає';
+  static const saved = 'Збережено';
+  static const deleted = 'Видалено';
+
+  static String semester(int number) => '$number семестр';
+
+  static String titleTooLong(int max) => 'Не більше $max символів';
+
+  static String deleteDisciplineMessage(
+    String title,
+    int topics,
+    int materials,
+  ) =>
+      'Дисципліну «$title» буде видалено разом із '
+      '${topicsCount(topics)} і ${materialsCount(materials)}. '
+      'Дію не можна скасувати.';
+
+  static String deleteTopicMessage(String title, int materials) =>
+      'Тему «$title» буде видалено разом із ${materialsCount(materials)}. '
+      'Дію не можна скасувати.';
+
   // Розділи в розробці
   static const comingSoonTitle = 'Розділ у розробці';
   static const comingSoonDisciplines =

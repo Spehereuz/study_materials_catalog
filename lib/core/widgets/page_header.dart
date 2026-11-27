@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_spacing.dart';
+import '../constants/app_strings.dart';
 
-/// Верхня панель розділу: назва зліва, дії праворуч, лінія знизу.
+/// Верхня панель розділу: кнопка «Назад» і назва зліва, дії праворуч,
+/// лінія знизу.
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.actions = const []});
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.onBack,
+  });
 
   final String title;
   final List<Widget> actions;
+
+  /// Якщо задано, ліворуч від назви показується кнопка «Назад».
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +34,14 @@ class PageHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onBack != null) ...[
+            IconButton(
+              onPressed: onBack,
+              tooltip: AppStrings.back,
+              icon: const Icon(Icons.arrow_back),
+            ),
+            const SizedBox(width: AppSpacing.small),
+          ],
           Expanded(
             child: Semantics(
               header: true,

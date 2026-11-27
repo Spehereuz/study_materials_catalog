@@ -11,12 +11,14 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/services/analytics_service.dart';
 import '../../data/services/error_reporter.dart';
 import '../auth/login_screen.dart';
+import '../disciplines/disciplines_screen.dart';
 import '../home/home_screen.dart';
 import '../placeholder/coming_soon_screen.dart';
 import '../profile/profile_screen.dart';
 import '../settings/settings_screen.dart';
 import 'app_section.dart';
 import 'catalog_controller.dart';
+import 'section_navigator.dart';
 import 'widgets/app_rail.dart';
 import 'widgets/app_sidebar.dart';
 
@@ -138,10 +140,8 @@ class _AppShellState extends State<AppShell> {
         catalog: catalog,
         onOpenSection: _select,
       ),
-      AppSection.disciplines => const ComingSoonScreen(
-        title: AppStrings.navDisciplines,
-        icon: Icons.school_outlined,
-        message: AppStrings.comingSoonDisciplines,
+      AppSection.disciplines => const SectionNavigator(
+        child: DisciplinesScreen(),
       ),
       AppSection.search => const ComingSoonScreen(
         title: AppStrings.navSearch,
