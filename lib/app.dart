@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'app_scope.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
@@ -9,9 +9,11 @@ import 'data/services/analytics_service.dart';
 import 'data/services/error_reporter.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/app_shell.dart';
+import 'features/shell/catalog_controller.dart';
 
-/// Кореневий віджет: сервіси, тема і перший екран. Якщо сесія вже
-/// активна, одразу відкривається головне вікно, інакше — екран входу (FR-02).
+/// Кореневий віджет: надає сервіси і стан застосунку через Provider,
+/// задає тему і перший екран. Якщо сесія вже активна, одразу відкривається
+/// головне вікно, інакше — екран входу (FR-02).
 class StudyMaterialsApp extends StatelessWidget {
   const StudyMaterialsApp({
     super.key,
@@ -28,11 +30,22 @@ class StudyMaterialsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppScope(
-      auth: auth,
-      catalog: catalog,
-      analytics: analytics,
-      errors: errors,
+    return MultiProvider(
+      providers: [
+        // Стан автентифікації: вхід, реєстрація, профіль користувача.
+        ChangeNotifierProvider<AuthRepository>.value(value: auth),
+        Provider<CatalogRepository>.value(value: catalog),
+        Provider<AnalyticsService>.value(value: analytics),
+        Provider<ErrorReporter>.value(value: errors),
+        // Каталог користувача завантажується після входу і очищається
+        // після виходу, тому залежить від стану автентифікації.
+        ChangeNotifierProxyProvider<AuthRepository, CatalogController>(
+          create: (context) =>
+              CatalogController(context.read<CatalogRepository>()),
+          update: (_, auth, controller) =>
+              controller!..syncUser(auth.currentUser),
+        ),
+      ],
       child: MaterialApp(
         title: AppStrings.appTitle,
         debugShowCheckedModeBanner: false,

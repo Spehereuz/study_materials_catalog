@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
-import '../app_scope.dart';
+import '../data/services/error_reporter.dart';
+import '../data/services/analytics_service.dart';
 
 /// Реєструє перегляд екрана в аналітиці один раз, коли екран з'являється,
 /// і додає його до журналу Crashlytics, щоб у звіті було видно шлях
@@ -18,8 +20,7 @@ mixin ScreenViewLogger<T extends StatefulWidget> on State<T> {
     super.didChangeDependencies();
     if (_isLogged) return;
     _isLogged = true;
-    final scope = AppScope.of(context);
-    unawaited(scope.analytics.logScreenView(screenName));
-    unawaited(scope.errors.log('screen: $screenName'));
+    unawaited(context.read<AnalyticsService>().logScreenView(screenName));
+    unawaited(context.read<ErrorReporter>().log('screen: $screenName'));
   }
 }

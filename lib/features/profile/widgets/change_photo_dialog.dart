@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../app_scope.dart';
 import '../../../core/constants/app_avatars.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
@@ -138,16 +138,18 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
       _formError = null;
     });
     try {
-      await AppScope.of(context).auth.updatePhotoUrl(_selectedUrl);
+      await context.read<AuthRepository>().updatePhotoUrl(_selectedUrl);
       if (!mounted) return;
       final isPreset = AppAvatars.presets.contains(_selectedUrl);
       unawaited(
-        AppScope.of(context).analytics
-            .logEvent(AnalyticsEvents.profilePhotoChanged, {
-              AnalyticsEvents.paramSource: isPreset
-                  ? AnalyticsEvents.sourcePreset
-                  : AnalyticsEvents.sourceCustom,
-            }),
+        context.read<AnalyticsService>().logEvent(
+          AnalyticsEvents.profilePhotoChanged,
+          {
+            AnalyticsEvents.paramSource: isPreset
+                ? AnalyticsEvents.sourcePreset
+                : AnalyticsEvents.sourceCustom,
+          },
+        ),
       );
       Navigator.of(context).pop(true);
     } on AuthException catch (e) {

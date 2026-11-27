@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../../app_scope.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
@@ -132,11 +131,13 @@ class HomeScreen extends StatelessWidget {
       onOpen: openMaterial,
       onFavoriteChanged: (material, value) {
         catalog.setFavorite(material.id, value: value);
-        AppScope.of(context).analytics
-            .logEvent(AnalyticsEvents.favoriteToggled, {
-              AnalyticsEvents.paramMaterialId: material.id,
-              AnalyticsEvents.paramFavorite: value ? 1 : 0,
-            });
+        context.read<AnalyticsService>().logEvent(
+          AnalyticsEvents.favoriteToggled,
+          {
+            AnalyticsEvents.paramMaterialId: material.id,
+            AnalyticsEvents.paramFavorite: value ? 1 : 0,
+          },
+        );
       },
     );
     final favorites = FavoritesCard(snapshot: snapshot, onOpen: openMaterial);

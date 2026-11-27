@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/validators.dart';
@@ -59,11 +59,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final email = _emailController.text.trim();
     setState(() => _isLoading = true);
     try {
-      await AppScope.of(context).auth.sendPasswordResetEmail(email);
+      await context.read<AuthRepository>().sendPasswordResetEmail(email);
       if (!mounted) return;
       unawaited(
-        AppScope.of(context).analytics
-            .logEvent(AnalyticsEvents.passwordResetRequested),
+        context.read<AnalyticsService>().logEvent(
+          AnalyticsEvents.passwordResetRequested,
+        ),
       );
       setState(() {
         _sentTo = email;

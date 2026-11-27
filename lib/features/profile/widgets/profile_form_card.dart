@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../app_scope.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/validators.dart';
@@ -67,15 +67,16 @@ class _ProfileFormCardState extends State<ProfileFormCard> {
     setState(() => _isSaving = true);
     String message = AppStrings.changesSaved;
     try {
-      await AppScope.of(context).auth.updateProfile(
+      await context.read<AuthRepository>().updateProfile(
         name: _nameController.text.trim(),
         institution: _institutionController.text.trim(),
         group: _groupController.text.trim(),
       );
       if (mounted) {
         unawaited(
-          AppScope.of(context).analytics
-              .logEvent(AnalyticsEvents.profileUpdated),
+          context.read<AnalyticsService>().logEvent(
+            AnalyticsEvents.profileUpdated,
+          ),
         );
       }
     } on AuthException catch (e) {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../../app_scope.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/validators.dart';
@@ -81,7 +81,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     }
 
     setState(() => _isLoading = true);
-    final auth = AppScope.of(context).auth;
+    final auth = context.read<AuthRepository>();
     try {
       if (widget.setInitialPassword) {
         await auth.linkPassword(_newController.text);
@@ -93,7 +93,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       }
       if (!mounted) return;
       unawaited(
-        AppScope.of(context).analytics.logEvent(
+        context.read<AnalyticsService>().logEvent(
           widget.setInitialPassword
               ? AnalyticsEvents.passwordSet
               : AnalyticsEvents.passwordChanged,

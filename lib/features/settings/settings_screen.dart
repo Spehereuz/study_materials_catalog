@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
@@ -8,6 +8,7 @@ import '../../core/widgets/app_snack_bar.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/section_card.dart';
+import '../../data/services/error_reporter.dart';
 
 /// Помилка, яку надсилає розділ «Діагностика», щоб її було легко
 /// впізнати серед звітів Crashlytics.
@@ -27,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
 
   /// Нефатальна помилка: застосунок її обробляє і працює далі.
   Future<void> _sendTestError(BuildContext context) async {
-    final errors = AppScope.of(context).errors;
+    final errors = context.read<ErrorReporter>();
     try {
       throw const DiagnosticsTestException('non-fatal');
     } on DiagnosticsTestException catch (error, stack) {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/validators.dart';
@@ -67,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> with ScreenViewLogger {
     }
 
     setState(() => _isLoading = true);
-    final auth = AppScope.of(context).auth;
+    final auth = context.read<AuthRepository>();
     await _signIn(
       AnalyticsEvents.methodPassword,
       () => auth.signIn(
@@ -85,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> with ScreenViewLogger {
     });
     await _signIn(
       AnalyticsEvents.methodGoogle,
-      AppScope.of(context).auth.signInWithGoogle,
+      context.read<AuthRepository>().signInWithGoogle,
     );
   }
 
@@ -94,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> with ScreenViewLogger {
     try {
       await request();
       if (!mounted) return;
-      unawaited(AppScope.of(context).analytics.logLogin(method));
+      unawaited(context.read<AnalyticsService>().logLogin(method));
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const AppShell()),
         (_) => false,

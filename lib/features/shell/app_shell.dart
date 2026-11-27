@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/services/analytics_service.dart';
+import '../../data/services/error_reporter.dart';
 import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 import '../placeholder/coming_soon_screen.dart';
@@ -32,26 +34,19 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late AppSection _section = widget.initialSection;
-  CatalogController? _catalog;
   AuthRepository? _auth;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_catalog != null) return;
-    final scope = AppScope.of(context);
-    final catalog = CatalogController(scope.catalog);
-    final user = scope.auth.currentUser;
-    if (user != null) catalog.load(user);
-    _catalog = catalog;
-    _auth = scope.auth..addListener(_onAuthChanged);
+    if (_auth != null) return;
+    _auth = context.read<AuthRepository>()..addListener(_onAuthChanged);
     _logSection(_section);
   }
 
   @override
   void dispose() {
     _auth?.removeListener(_onAuthChanged);
-    _catalog?.dispose();
     super.dispose();
   }
 
@@ -74,16 +69,12 @@ class _AppShellState extends State<AppShell> {
 
   /// Розділи перемикаються без маршрутів, тому перегляд реєструється тут.
   void _logSection(AppSection section) {
-    final scope = AppScope.of(context);
-    unawaited(scope.analytics.logScreenView(section.name));
-    unawaited(scope.errors.log('screen: ${section.name}'));
+    unawaited(context.read<AnalyticsService>().logScreenView(section.name));
+    unawaited(context.read<ErrorReporter>().log('screen: ${section.name}'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = AppScope.of(context).auth;
-    final catalog = _catalog!;
-
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): () =>
@@ -94,9 +85,9 @@ class _AppShellState extends State<AppShell> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          body: ListenableBuilder(
-            listenable: Listenable.merge([auth, catalog]),
-            builder: (context, _) {
+          // Оболонка перебудовується, коли змінюється користувач або каталог.
+          body: Consumer2<AuthRepository, CatalogController>(
+            builder: (context, auth, catalog, _) {
               final user = auth.currentUser;
               if (user == null) return const SizedBox.shrink();
 

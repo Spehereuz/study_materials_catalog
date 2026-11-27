@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/validators.dart';
@@ -69,15 +69,16 @@ class _RegisterScreenState extends State<RegisterScreen> with ScreenViewLogger {
 
     setState(() => _isLoading = true);
     try {
-      await AppScope.of(context).auth.signUp(
+      await context.read<AuthRepository>().signUp(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
       if (!mounted) return;
       unawaited(
-        AppScope.of(context).analytics
-            .logSignUp(AnalyticsEvents.methodPassword),
+        context.read<AnalyticsService>().logSignUp(
+          AnalyticsEvents.methodPassword,
+        ),
       );
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const AppShell()),

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 
-import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_snack_bar.dart';
@@ -52,11 +52,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _removePhoto() async {
     String message = AppStrings.photoRemoved;
     try {
-      await AppScope.of(context).auth.updatePhotoUrl(null);
+      await context.read<AuthRepository>().updatePhotoUrl(null);
       if (mounted) {
         unawaited(
-          AppScope.of(context).analytics
-              .logEvent(AnalyticsEvents.profilePhotoRemoved),
+          context.read<AnalyticsService>().logEvent(
+            AnalyticsEvents.profilePhotoRemoved,
+          ),
         );
       }
     } on AuthException catch (e) {
@@ -85,10 +86,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _isLinkingGoogle = true);
     String? message = AppStrings.googleLinked;
     try {
-      await AppScope.of(context).auth.linkGoogle();
+      await context.read<AuthRepository>().linkGoogle();
       if (mounted) {
         unawaited(
-          AppScope.of(context).analytics.logEvent(
+          context.read<AnalyticsService>().logEvent(
             AnalyticsEvents.signInMethodLinked,
             {AnalyticsEvents.paramMethod: AnalyticsEvents.methodGoogle},
           ),
@@ -113,9 +114,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!confirmed || !mounted) return;
 
     // Екран входу відкриває оболонка, коли сесія завершується.
-    final scope = AppScope.of(context);
-    unawaited(scope.analytics.logEvent(AnalyticsEvents.signOut));
-    await scope.auth.signOut();
+    unawaited(
+      context.read<AnalyticsService>().logEvent(AnalyticsEvents.signOut),
+    );
+    await context.read<AuthRepository>().signOut();
   }
 
   @override

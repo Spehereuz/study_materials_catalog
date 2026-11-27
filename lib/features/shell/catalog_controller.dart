@@ -5,6 +5,7 @@ import '../../data/models/user_profile.dart';
 import '../../data/repositories/catalog_repository.dart';
 
 /// Стан каталогу для головного вікна: завантаження і позначки «Обране».
+/// Надається всьому застосунку через Provider (ChangeNotifierProxyProvider).
 class CatalogController extends ChangeNotifier {
   CatalogController(this._repository);
 
@@ -15,6 +16,22 @@ class CatalogController extends ChangeNotifier {
 
   CatalogSnapshot get snapshot => _snapshot;
   bool get isLoading => _isLoading;
+
+  /// Користувач, чий каталог завантажено.
+  String? _userId;
+
+  /// Викликається ProxyProvider при кожній зміні стану автентифікації:
+  /// після входу завантажує каталог, після виходу очищає його.
+  void syncUser(UserProfile? user) {
+    if (user?.id == _userId) return;
+    _userId = user?.id;
+    if (user == null) {
+      _snapshot = CatalogSnapshot.empty;
+      _notify();
+    } else {
+      load(user);
+    }
+  }
 
   Future<void> load(UserProfile user) async {
     _isLoading = true;
