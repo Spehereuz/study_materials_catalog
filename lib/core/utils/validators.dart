@@ -51,6 +51,18 @@ abstract final class Validators {
   }
 
   /// Ім'я користувача не може бути порожнім (FR-05).
+  /// Адреса посилання матеріалу: абсолютна, з http:// або https:// (FR-17).
+  static String? url(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return AppStrings.urlRequired;
+    final uri = Uri.tryParse(text);
+    final isWeb =
+        uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+    return isWeb ? null : AppStrings.urlInvalid;
+  }
+
   static String? name(String? value) {
     if ((value?.trim() ?? '').isEmpty) return AppStrings.nameRequired;
     return null;

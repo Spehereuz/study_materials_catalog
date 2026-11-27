@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
 
+import 'package:study_materials_catalog/features/materials/material_form_screen.dart';
+
 import '../helpers/pump_app.dart';
 
 void main() {
@@ -33,14 +35,12 @@ void main() {
     expect(find.text('Методичка ЛР2.pdf'), findsNWidgets(2));
   });
 
-  testWidgets('quick actions show a hint instead of opening a form', (
-    tester,
-  ) async {
+  testWidgets('quick action opens the new material form', (tester) async {
     await pumpApp(tester, user: MockData.demoUser);
 
     await tester.tap(find.text(AppStrings.newMaterial));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.featureInProgress), findsOneWidget);
+    expect(find.byType(MaterialFormScreen), findsOneWidget);
   });
 }

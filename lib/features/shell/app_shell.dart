@@ -135,10 +135,8 @@ class _AppShellState extends State<AppShell> {
 
   Widget _buildSection(UserProfile user, CatalogController catalog) {
     return switch (_section) {
-      AppSection.home => HomeScreen(
-        user: user,
-        catalog: catalog,
-        onOpenSection: _select,
+      AppSection.home => SectionNavigator(
+        child: HomeScreen(onOpenSection: _select),
       ),
       AppSection.disciplines => const SectionNavigator(
         child: DisciplinesScreen(),

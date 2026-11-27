@@ -4,14 +4,16 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_snack_bar.dart';
 import '../../core/widgets/disciplines_grid.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
-import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/study_material.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../data/services/analytics_service.dart';
+import '../disciplines/widgets/discipline_form_dialog.dart';
+import '../materials/material_detail_screen.dart';
+import '../materials/material_form_screen.dart';
 import '../shell/app_section.dart';
 import '../shell/catalog_controller.dart';
 import 'widgets/favorites_card.dart';
@@ -19,25 +21,22 @@ import 'widgets/recent_materials_card.dart';
 import 'widgets/search_launcher.dart';
 
 /// Головний екран (FR-08): привітання, пошук, швидкі дії,
-/// нещодавні та обрані матеріали, картки дисциплін.
+/// нещодавні та обрані матеріали, картки дисциплін. Користувача і каталог
+/// бере з Provider і перебудовується при їх зміні.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({
-    super.key,
-    required this.user,
-    required this.catalog,
-    required this.onOpenSection,
-  });
+  const HomeScreen({super.key, required this.onOpenSection});
 
   /// Від цієї ширини вмісту в заголовку показуються підписи кнопок.
   static const _wideHeaderWidth = 860.0;
 
-  final UserProfile user;
-  final CatalogController catalog;
   final ValueChanged<AppSection> onOpenSection;
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthRepository>().currentUser;
+    final catalog = context.watch<CatalogController>();
     final snapshot = catalog.snapshot;
+    if (user == null) return const SizedBox.shrink();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -55,7 +54,7 @@ class HomeScreen extends StatelessWidget {
                   ? const Center(child: CircularProgressIndicator())
                   : snapshot.isEmpty
                   ? _buildEmptyState(context)
-                  : _buildContent(context, snapshot),
+                  : _buildContent(context, user, catalog),
             ),
           ],
         );
@@ -63,10 +62,24 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildActions(BuildContext context, {required bool isWide}) {
-    void notImplemented() =>
-        showAppSnackBar(context, AppStrings.featureInProgress);
+  void _newDiscipline(BuildContext context) =>
+      showDisciplineFormDialog(context);
 
+  void _newMaterial(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MaterialFormScreen()));
+  }
+
+  void _openMaterial(BuildContext context, StudyMaterial material) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MaterialDetailScreen(materialId: material.id),
+      ),
+    );
+  }
+
+  List<Widget> _buildActions(BuildContext context, {required bool isWide}) {
     if (!isWide) {
       return [
         IconButton(
@@ -75,12 +88,12 @@ class HomeScreen extends StatelessWidget {
           icon: const Icon(Icons.search),
         ),
         IconButton.outlined(
-          onPressed: notImplemented,
+          onPressed: () => _newDiscipline(context),
           tooltip: AppStrings.newDiscipline,
           icon: const Icon(Icons.create_new_folder_outlined),
         ),
         IconButton.filled(
-          onPressed: notImplemented,
+          onPressed: () => _newMaterial(context),
           tooltip: AppStrings.newMaterial,
           icon: const Icon(Icons.note_add_outlined),
         ),
@@ -93,12 +106,12 @@ class HomeScreen extends StatelessWidget {
         label: AppStrings.newDiscipline,
         icon: Icons.add,
         variant: AppButtonVariant.secondary,
-        onPressed: notImplemented,
+        onPressed: () => _newDiscipline(context),
       ),
       AppButton(
         label: AppStrings.newMaterial,
         icon: Icons.add,
-        onPressed: notImplemented,
+        onPressed: () => _newMaterial(context),
       ),
     ];
   }
@@ -113,17 +126,21 @@ class HomeScreen extends StatelessWidget {
         action: AppButton(
           label: AppStrings.createFirstDiscipline,
           icon: Icons.add,
-          onPressed: () =>
-              showAppSnackBar(context, AppStrings.featureInProgress),
+          onPressed: () => _newDiscipline(context),
         ),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, CatalogSnapshot snapshot) {
+  Widget _buildContent(
+    BuildContext context,
+    UserProfile user,
+    CatalogController catalog,
+  ) {
+    final snapshot = catalog.snapshot;
     final theme = Theme.of(context);
-    void openMaterial(StudyMaterial _) =>
-        showAppSnackBar(context, AppStrings.featureInProgress);
+    void openMaterial(StudyMaterial material) =>
+        _openMaterial(context, material);
 
     final recent = RecentMaterialsCard(
       snapshot: snapshot,

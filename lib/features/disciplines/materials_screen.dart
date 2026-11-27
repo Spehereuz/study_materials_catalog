@@ -5,11 +5,12 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_snack_bar.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/study_material_tile.dart';
 import '../../data/models/study_material.dart';
+import '../materials/material_detail_screen.dart';
+import '../materials/material_form_screen.dart';
 import '../shell/catalog_controller.dart';
 
 /// Фільтр матеріалів за типом (FR-15).
@@ -62,10 +63,21 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
   var _filter = MaterialFilter.all;
   var _sort = MaterialSort.updated;
 
-  void _open(StudyMaterial material) =>
-      showAppSnackBar(context, AppStrings.featureInProgress);
+  void _open(StudyMaterial material) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MaterialDetailScreen(materialId: material.id),
+      ),
+    );
+  }
 
-  void _create() => showAppSnackBar(context, AppStrings.featureInProgress);
+  void _create() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MaterialFormScreen(topicId: widget.topicId),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

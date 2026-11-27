@@ -222,6 +222,43 @@ abstract final class AppStrings {
   static const saved = 'Збережено';
   static const deleted = 'Видалено';
 
+  // Перегляд і редагування матеріалу (FR-16, FR-17)
+  static const editMaterial = 'Редагування матеріалу';
+  static const materialTypeLabel = 'Тип матеріалу';
+  static const materialTitleLabel = 'Заголовок';
+  static const disciplineLabel = 'Дисципліна';
+  static const topicLabel = 'Тема';
+  static const chooseTopic = 'Оберіть тему';
+  static const noteContentLabel = 'Текст конспекту (Markdown)';
+  static const urlLabel = 'Адреса посилання';
+  static const urlHint = 'https://example.com';
+  static const urlRequired = 'Вставте адресу посилання';
+  static const urlInvalid = 'Адреса має починатися з http:// або https://';
+  static const linkDescriptionLabel = 'Опис посилання';
+  static const tagsLabel = 'Теги';
+  static const tagsHint = 'Через кому: flutter, лекція';
+  static const filesLabel = 'Файли';
+  static const addFiles = 'Додати файли';
+  static const filesRequired = 'Додайте щонайменше один файл';
+  static const removeFile = 'Прибрати файл';
+  static const openInBrowser = 'Відкрити в браузері';
+  static const openFile = 'Відкрити';
+  static const saveFile = 'Зберегти на комп’ютер';
+  static const deleteMaterialTitle = 'Видалити матеріал?';
+  static const unsavedChangesTitle = 'Зберегти зміни?';
+  static const unsavedChangesMessage =
+      'У формі є незбережені зміни. Якщо не зберегти їх, вони будуть втрачені.';
+  static const dontSave = 'Не зберігати';
+  static const fileStubHint =
+      'Системне вікно вибору файлів і Firebase Storage з’являться в ЛР6, '
+      'тому додається демонстраційний файл';
+
+  static String createdUpdated(String created, String updated) =>
+      'Створено $created · Змінено $updated';
+
+  static String deleteMaterialMessage(String title) =>
+      'Матеріал «$title» і його файли буде видалено. Дію не можна скасувати.';
+
   static String semester(int number) => '$number семестр';
 
   static String titleTooLong(int max) => 'Не більше $max символів';
