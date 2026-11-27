@@ -19,6 +19,16 @@ enum AuthError {
   tooManyRequests,
   network,
   userDisabled,
+
+  /// Користувач закрив вікно входу Google — повідомлення не потрібне.
+  cancelled,
+
+  /// Пошта вже зареєстрована з іншим способом входу.
+  accountExistsWithDifferentCredential,
+
+  /// Цей обліковий запис Google пов'язаний з іншим користувачем.
+  credentialAlreadyInUse,
+  providerAlreadyLinked,
   unknown,
 }
 
@@ -46,6 +56,16 @@ abstract class AuthRepository extends ChangeNotifier {
   });
 
   Future<void> signIn({required String email, required String password});
+
+  /// Вхід через обліковий запис Google.
+  Future<void> signInWithGoogle();
+
+  /// Пов'язує Google з поточним обліковим записом (linkWithCredential),
+  /// щоб входити будь-яким із способів в один профіль.
+  Future<void> linkGoogle();
+
+  /// Додає вхід за паролем до облікового запису, створеного через Google.
+  Future<void> linkPassword(String password);
 
   Future<void> sendPasswordResetEmail(String email);
 

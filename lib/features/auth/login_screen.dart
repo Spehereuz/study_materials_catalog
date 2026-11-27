@@ -6,7 +6,6 @@ import '../../core/constants/app_strings.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_logo.dart';
-import '../../core/widgets/app_snack_bar.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/auth_card_layout.dart';
 import '../../core/widgets/labeled_divider.dart';
@@ -39,6 +38,10 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Відповідь сервера: неправильні дані, мережа, забагато спроб.
   String? _formError;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
+
+  /// Поки виконується будь-який запит входу, нові не надсилаються.
+  bool get _isBusy => _isLoading || _isGoogleLoading;
 
   @override
   void dispose() {
@@ -49,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isLoading) return;
+    if (_isBusy) return;
     setState(() => _formError = null);
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
@@ -57,11 +60,28 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     setState(() => _isLoading = true);
-    try {
-      await AppScope.of(context).auth.signIn(
+    final auth = AppScope.of(context).auth;
+    await _signIn(
+      () => auth.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
-      );
+      ),
+    );
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isBusy) return;
+    setState(() {
+      _formError = null;
+      _isGoogleLoading = true;
+    });
+    await _signIn(AppScope.of(context).auth.signInWithGoogle);
+  }
+
+  /// Виконує вхід і відкриває головне вікно або показує причину помилки.
+  Future<void> _signIn(Future<void> Function() request) async {
+    try {
+      await request();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => const AppShell()),
@@ -70,8 +90,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
-        _formError = e.error.message;
+        // Закрите вікно Google — свідома дія, повідомлення не потрібне.
+        if (e.error != AuthError.cancelled) _formError = e.error.message;
         _isLoading = false;
+        _isGoogleLoading = false;
       });
     }
   }
@@ -161,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: AppSpacing.medium),
               AppButton(
                 label: AppStrings.signIn,
-                onPressed: _submit,
+                onPressed: _isGoogleLoading ? null : _submit,
                 isLoading: _isLoading,
                 expanded: true,
               ),
@@ -169,11 +191,11 @@ class _LoginScreenState extends State<LoginScreen> {
               const LabeledDivider(label: AppStrings.or),
               const SizedBox(height: AppSpacing.medium),
               AppButton(
-                label: AppStrings.signInWithApple,
+                label: AppStrings.signInWithGoogle,
                 variant: AppButtonVariant.neutral,
                 expanded: true,
-                onPressed: () =>
-                    showAppSnackBar(context, AppStrings.featureInProgress),
+                isLoading: _isGoogleLoading,
+                onPressed: _isLoading ? null : _signInWithGoogle,
               ),
               const SizedBox(height: AppSpacing.medium),
               AuthSwitchPrompt(

@@ -11,18 +11,27 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../auth/auth_error_text.dart';
 
 /// Відкриває діалог зміни пароля S11. Повертає `true`, якщо пароль змінено.
-Future<bool> showChangePasswordDialog(BuildContext context) async {
+/// [setInitialPassword] — пароль ще не встановлено (вхід лише через Google):
+/// поле поточного пароля не потрібне, а пароль додається як спосіб входу.
+Future<bool> showChangePasswordDialog(
+  BuildContext context, {
+  bool setInitialPassword = false,
+}) async {
   final changed = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const ChangePasswordDialog(),
+    builder: (_) =>
+        ChangePasswordDialog(setInitialPassword: setInitialPassword),
   );
   return changed ?? false;
 }
 
-/// Форма зміни пароля з підтвердженням поточного (FR-07).
+/// Форма зміни пароля з підтвердженням поточного (FR-07) або
+/// встановлення першого пароля для облікового запису Google.
 class ChangePasswordDialog extends StatefulWidget {
-  const ChangePasswordDialog({super.key});
+  const ChangePasswordDialog({super.key, this.setInitialPassword = false});
+
+  final bool setInitialPassword;
 
   @override
   State<ChangePasswordDialog> createState() => _ChangePasswordDialogState();
@@ -69,11 +78,16 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     }
 
     setState(() => _isLoading = true);
+    final auth = AppScope.of(context).auth;
     try {
-      await AppScope.of(context).auth.changePassword(
-        currentPassword: _currentController.text,
-        newPassword: _newController.text,
-      );
+      if (widget.setInitialPassword) {
+        await auth.linkPassword(_newController.text);
+      } else {
+        await auth.changePassword(
+          currentPassword: _currentController.text,
+          newPassword: _newController.text,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on AuthException catch (e) {
@@ -97,10 +111,15 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isInitial = widget.setInitialPassword;
 
     return AlertDialog(
       scrollable: true,
-      title: const Text(AppStrings.changePasswordTitle),
+      title: Text(
+        isInitial
+            ? AppStrings.setPasswordTitle
+            : AppStrings.changePasswordTitle,
+      ),
       content: SizedBox(
         width: 440,
         child: Form(
@@ -110,22 +129,26 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                AppStrings.changePasswordSubtitle,
+                isInitial
+                    ? AppStrings.setPasswordSubtitle
+                    : AppStrings.changePasswordSubtitle,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: AppSpacing.large),
-              PasswordField(
-                label: AppStrings.currentPasswordLabel,
-                controller: _currentController,
-                validator: (value) =>
-                    _currentServerError ?? Validators.currentPassword(value),
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.password],
-                onChanged: (_) => _currentServerError = null,
-              ),
-              const SizedBox(height: AppSpacing.medium),
+              if (!isInitial) ...[
+                PasswordField(
+                  label: AppStrings.currentPasswordLabel,
+                  controller: _currentController,
+                  validator: (value) =>
+                      _currentServerError ?? Validators.currentPassword(value),
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.password],
+                  onChanged: (_) => _currentServerError = null,
+                ),
+                const SizedBox(height: AppSpacing.medium),
+              ],
               PasswordField(
                 label: AppStrings.newPasswordLabel,
                 controller: _newController,
@@ -162,7 +185,9 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
           onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
         ),
         AppButton(
-          label: AppStrings.changePasswordAction,
+          label: isInitial
+              ? AppStrings.setPasswordAction
+              : AppStrings.changePasswordAction,
           onPressed: _submit,
           isLoading: _isLoading,
         ),

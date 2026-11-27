@@ -111,6 +111,30 @@ void main() {
     });
   });
 
+  group('Google sign-in', () {
+    testWidgets('opens the home screen for the Google account', (tester) async {
+      final auth = await pumpApp(tester);
+
+      await tester.tap(find.text(AppStrings.signInWithGoogle));
+      await tester.pumpAndSettle();
+
+      expect(auth.currentUser?.email, MockData.googleEmail);
+      expect(auth.currentUser?.hasGoogle, isTrue);
+      expect(find.byType(LoginScreen), findsNothing);
+    });
+
+    testWidgets('closing the Google window shows no error', (tester) async {
+      final auth = await pumpApp(tester);
+
+      auth.failNextWith = AuthError.cancelled;
+      await tester.tap(find.text(AppStrings.signInWithGoogle));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.text(AppStrings.googleSignInCancelled), findsNothing);
+    });
+  });
+
   group('Registration', () {
     testWidgets('mismatched passwords are reported', (tester) async {
       await pumpApp(tester);

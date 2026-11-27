@@ -10,6 +10,10 @@ abstract final class MockData {
   static const demoEmail = 'vlad@example.com';
   static const demoPassword = 'student2026';
 
+  /// Обліковий запис Google, який «обирає» заглушка входу через Google.
+  static const googleEmail = 'vlad.google@example.com';
+  static const googleName = 'Владислав Гардецький';
+
   static final demoUser = UserProfile(
     id: demoUserId,
     name: 'Владислав Гардецький',

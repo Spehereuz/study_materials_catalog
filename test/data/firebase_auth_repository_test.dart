@@ -17,6 +17,10 @@ void main() {
       'too-many-requests': AuthError.tooManyRequests,
       'network-request-failed': AuthError.network,
       'user-disabled': AuthError.userDisabled,
+      'account-exists-with-different-credential':
+          AuthError.accountExistsWithDifferentCredential,
+      'credential-already-in-use': AuthError.credentialAlreadyInUse,
+      'provider-already-linked': AuthError.providerAlreadyLinked,
       'keychain-error': AuthError.unknown,
     };
     expected.forEach((code, error) {

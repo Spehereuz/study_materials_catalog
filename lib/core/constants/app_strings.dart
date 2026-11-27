@@ -35,7 +35,7 @@ abstract final class AppStrings {
   static const passwordLabel = 'Пароль';
   static const forgotPassword = 'Забули пароль?';
   static const signIn = 'Увійти';
-  static const signInWithApple = 'Увійти через Apple';
+  static const signInWithGoogle = 'Увійти через Google';
   static const noAccount = 'Немає облікового запису?';
   static const createAccount = 'Створити обліковий запис';
   static const invalidCredentials = 'Неправильна електронна пошта або пароль';
@@ -69,6 +69,13 @@ abstract final class AppStrings {
   static const networkError =
       "Немає з'єднання з інтернетом. Перевірте мережу і спробуйте ще раз";
   static const userDisabled = 'Цей обліковий запис заблоковано';
+  static const googleSignInCancelled = 'Вхід через Google скасовано';
+  static const accountExistsWithDifferentCredential =
+      'Для цієї пошти вже є обліковий запис. Увійдіть з паролем '
+      "і пов'яжіть Google у профілі";
+  static const credentialAlreadyInUse =
+      "Цей обліковий запис Google уже пов'язано з іншим користувачем";
+  static const providerAlreadyLinked = "Цей спосіб входу вже пов'язано";
   static const unknownAuthError = 'Не вдалося виконати дію. Спробуйте ще раз';
 
   // Навігація
@@ -161,6 +168,19 @@ abstract final class AppStrings {
   static const wrongCurrentPassword = 'Неправильний поточний пароль';
   static const samePassword = 'Новий пароль має відрізнятися від поточного';
   static const passwordChanged = 'Пароль змінено';
+  static const signInMethods = 'Способи входу';
+  static const googleAccount = 'Google';
+  static const linked = "Пов'язано";
+  static const linkAccount = "Пов'язати";
+  static const googleLinked = "Обліковий запис Google пов'язано";
+  static const googleLinkHint = 'Входьте через Google у цей самий профіль';
+  static const passwordNotSet = 'Не встановлено';
+  static const setPassword = 'Встановити';
+  static const setPasswordTitle = 'Встановлення пароля';
+  static const setPasswordSubtitle =
+      'Після цього можна буде входити також за електронною поштою і паролем.';
+  static const setPasswordAction = 'Встановити пароль';
+  static const passwordSet = 'Пароль встановлено';
 
   static String passwordChangedOn(String date) => 'Змінено $date';
 

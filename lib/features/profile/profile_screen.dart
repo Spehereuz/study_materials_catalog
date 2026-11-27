@@ -35,6 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Зберігає стан форми, коли розкладка перемикається між колонками.
   final _formCardKey = GlobalKey();
+  bool _isLinkingGoogle = false;
   Future<void> _changePhoto() async {
     final changed = await showChangePhotoDialog(
       context,
@@ -57,9 +58,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _changePassword() async {
-    final changed = await showChangePasswordDialog(context);
+    final isInitial = !widget.user.hasPassword;
+    final changed = await showChangePasswordDialog(
+      context,
+      setInitialPassword: isInitial,
+    );
     if (!changed || !mounted) return;
-    showAppSnackBar(context, AppStrings.passwordChanged);
+    showAppSnackBar(
+      context,
+      isInitial ? AppStrings.passwordSet : AppStrings.passwordChanged,
+    );
+  }
+
+  /// Пов'язує Google з поточним обліковим записом (linkWithCredential).
+  Future<void> _linkGoogle() async {
+    if (_isLinkingGoogle) return;
+    setState(() => _isLinkingGoogle = true);
+    String? message = AppStrings.googleLinked;
+    try {
+      await AppScope.of(context).auth.linkGoogle();
+    } on AuthException catch (e) {
+      message = e.error == AuthError.cancelled ? null : e.error.message;
+    }
+    if (!mounted) return;
+    setState(() => _isLinkingGoogle = false);
+    if (message != null) showAppSnackBar(context, message);
   }
 
   Future<void> _signOut() async {
@@ -86,8 +109,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onRemovePhoto: widget.user.photoUrl == null ? null : _removePhoto,
     );
     final security = SecurityCard(
-      passwordChangedAt: widget.user.passwordChangedAt,
+      user: widget.user,
       onChangePassword: _changePassword,
+      onLinkGoogle: _linkGoogle,
+      isLinkingGoogle: _isLinkingGoogle,
       onSignOut: _signOut,
     );
     final form = ProfileFormCard(key: _formCardKey, user: widget.user);

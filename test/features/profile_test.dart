@@ -232,6 +232,7 @@ void main() {
     final auth = await pumpApp(tester, user: MockData.demoUser);
     await _openProfile(tester);
 
+    await tester.ensureVisible(find.text(AppStrings.signOut));
     await tester.tap(find.text(AppStrings.signOut));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.signOutTitle), findsOneWidget);
@@ -241,5 +242,63 @@ void main() {
 
     expect(auth.currentUser, isNull);
     expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  group('Sign-in methods', () {
+    testWidgets('Google is linked to the e-mail account', (tester) async {
+      final auth = await pumpApp(tester, user: MockData.demoUser);
+      await _openProfile(tester);
+
+      await tester.ensureVisible(find.text(AppStrings.linkAccount));
+      await tester.tap(find.text(AppStrings.linkAccount));
+      await tester.pumpAndSettle();
+
+      expect(auth.currentUser?.hasGoogle, isTrue);
+      expect(auth.currentUser?.hasPassword, isTrue);
+      expect(find.text(AppStrings.linked), findsOneWidget);
+      expect(find.text(AppStrings.googleLinked), findsOneWidget);
+    });
+
+    testWidgets('Google account used by someone else is reported', (
+      tester,
+    ) async {
+      final auth = await pumpApp(tester, user: MockData.demoUser);
+      await _openProfile(tester);
+
+      auth.failNextWith = AuthError.credentialAlreadyInUse;
+      await tester.ensureVisible(find.text(AppStrings.linkAccount));
+      await tester.tap(find.text(AppStrings.linkAccount));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.credentialAlreadyInUse), findsOneWidget);
+      expect(auth.currentUser?.hasGoogle, isFalse);
+    });
+
+    testWidgets('Google-only account can set a password', (tester) async {
+      final auth = await pumpApp(tester);
+      await tester.tap(find.text(AppStrings.signInWithGoogle));
+      await tester.pumpAndSettle();
+      await _openProfile(tester);
+
+      await tester.ensureVisible(find.text(AppStrings.setPassword));
+      await tester.tap(find.text(AppStrings.setPassword));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.setPasswordTitle), findsOneWidget);
+      expect(fieldWithLabel(AppStrings.currentPasswordLabel), findsNothing);
+
+      await tester.enterText(
+        fieldWithLabel(AppStrings.newPasswordLabel),
+        'newpass123',
+      );
+      await tester.enterText(
+        fieldWithLabel(AppStrings.confirmNewPasswordLabel),
+        'newpass123',
+      );
+      await tester.tap(find.text(AppStrings.setPasswordAction));
+      await tester.pumpAndSettle();
+
+      expect(auth.currentUser?.hasPassword, isTrue);
+      expect(find.text(AppStrings.passwordSet), findsOneWidget);
+    });
   });
 }

@@ -6,9 +6,11 @@ import 'auth_repository.dart';
 /// в пам'яті, мережеві запити імітуються затримкою [latency].
 class MockAuthRepository extends AuthRepository {
   /// [initialUser] — користувач уже активної сесії (FR-02), наприклад
-  /// для тестів головного екрана без проходження входу.
+  /// для тестів головного екрана без проходження входу. [googleEmail] —
+  /// пошта облікового запису, який «обирають» у вікні входу Google.
   MockAuthRepository({
     this.latency = const Duration(milliseconds: 600),
+    this.googleEmail = MockData.googleEmail,
     UserProfile? initialUser,
     DateTime Function()? clock,
   }) : _currentUser = initialUser,
@@ -20,6 +22,7 @@ class MockAuthRepository extends AuthRepository {
   }
 
   final Duration latency;
+  final String googleEmail;
   final DateTime Function() _clock;
 
   /// Помилка, якою завершиться наступний запит, — для перевірки
@@ -36,9 +39,60 @@ class MockAuthRepository extends AuthRepository {
   Future<void> signIn({required String email, required String password}) async {
     await _simulateNetwork();
     final account = _accounts[_normalize(email)];
-    if (account == null || account.password != password) {
+    if (account == null ||
+        account.password == null ||
+        account.password != password) {
       throw const AuthException(AuthError.invalidCredentials);
     }
+    _setCurrent(account.profile);
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    await _simulateNetwork();
+    final key = _normalize(googleEmail);
+    final existing = _accounts[key];
+    if (existing != null) {
+      // Як і Firebase, Google входить у наявний обліковий запис з цією поштою.
+      _addMethod(existing, SignInMethod.google);
+      _setCurrent(existing.profile);
+      return;
+    }
+    final profile = UserProfile(
+      id: 'google-${_accounts.length + 1}',
+      name: MockData.googleName,
+      email: key,
+      signInMethods: const {SignInMethod.google},
+    );
+    _accounts[key] = _Account(profile, null);
+    _setCurrent(profile);
+  }
+
+  @override
+  Future<void> linkGoogle() async {
+    await _simulateNetwork();
+    final user = _requireUser();
+    if (user.hasGoogle) {
+      throw const AuthException(AuthError.providerAlreadyLinked);
+    }
+    final other = _accounts[_normalize(googleEmail)];
+    if (other != null && other.profile.id != user.id) {
+      throw const AuthException(AuthError.credentialAlreadyInUse);
+    }
+    _addMethod(_accounts[user.email]!, SignInMethod.google);
+    _setCurrent(_accounts[user.email]!.profile);
+  }
+
+  @override
+  Future<void> linkPassword(String password) async {
+    await _simulateNetwork();
+    final user = _requireUser();
+    if (user.hasPassword) {
+      throw const AuthException(AuthError.providerAlreadyLinked);
+    }
+    final account = _accounts[user.email]!..password = password;
+    account.profile = account.profile.copyWith(passwordChangedAt: _clock());
+    _addMethod(account, SignInMethod.password);
     _setCurrent(account.profile);
   }
 
@@ -109,6 +163,12 @@ class MockAuthRepository extends AuthRepository {
     notifyListeners();
   }
 
+  void _addMethod(_Account account, SignInMethod method) {
+    account.profile = account.profile.copyWith(
+      signInMethods: {...account.profile.signInMethods, method},
+    );
+  }
+
   void _setCurrent(UserProfile profile) {
     _accounts[profile.email]?.profile = profile;
     _currentUser = profile;
@@ -133,5 +193,7 @@ class _Account {
   _Account(this.profile, this.password);
 
   UserProfile profile;
-  String password;
+
+  /// `null` для облікового запису, створеного лише через Google.
+  String? password;
 }

@@ -12,6 +12,11 @@ extension AuthErrorText on AuthError {
     AuthError.tooManyRequests => AppStrings.tooManyRequests,
     AuthError.network => AppStrings.networkError,
     AuthError.userDisabled => AppStrings.userDisabled,
+    AuthError.cancelled => AppStrings.googleSignInCancelled,
+    AuthError.accountExistsWithDifferentCredential =>
+      AppStrings.accountExistsWithDifferentCredential,
+    AuthError.credentialAlreadyInUse => AppStrings.credentialAlreadyInUse,
+    AuthError.providerAlreadyLinked => AppStrings.providerAlreadyLinked,
     AuthError.unknown => AppStrings.unknownAuthError,
   };
 }

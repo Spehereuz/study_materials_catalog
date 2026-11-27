@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user_profile.dart';
 import 'auth_repository.dart';
@@ -14,15 +15,21 @@ import 'profile_details_repository.dart';
 /// Ім'я, пошту й фото зберігає Firebase Auth, а навчальний заклад, групу
 /// й дату зміни пароля — [ProfileDetailsRepository]. Сесія зберігається
 /// в Keychain і відновлюється під час запуску ([restoreSession]).
+/// Вхід через Google виконує пакет google_sign_in, а Firebase отримує
+/// його ID-токен як [AuthCredential].
 class FirebaseAuthRepository extends AuthRepository {
   FirebaseAuthRepository({
     FirebaseAuth? auth,
+    GoogleSignIn? google,
     ProfileDetailsRepository? details,
   }) : _auth = auth ?? FirebaseAuth.instance,
+       _google = google ?? GoogleSignIn.instance,
        _details = details ?? InMemoryProfileDetailsRepository();
 
   final FirebaseAuth _auth;
+  final GoogleSignIn _google;
   final ProfileDetailsRepository _details;
+  Future<void>? _googleInitialization;
   StreamSubscription<User?>? _subscription;
   UserProfile? _currentUser;
 
@@ -64,6 +71,56 @@ class FirebaseAuthRepository extends AuthRepository {
       () => _auth.signInWithEmailAndPassword(email: email, password: password),
     );
     await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    final credential = await _googleCredential();
+    await _run(() => _auth.signInWithCredential(credential));
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> linkGoogle() async {
+    final user = _requireUser();
+    final credential = await _googleCredential();
+    await _run(() => user.linkWithCredential(credential));
+    await _publish(_auth.currentUser);
+  }
+
+  @override
+  Future<void> linkPassword(String password) async {
+    final user = _requireUser();
+    await _run(
+      () => user.linkWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      ),
+    );
+    final details = await _details.fetch(user.uid);
+    await _details.save(
+      user.uid,
+      details.copyWith(passwordChangedAt: DateTime.now()),
+    );
+    await _publish(_auth.currentUser);
+  }
+
+  /// Показує вікно входу Google і повертає облікові дані для Firebase.
+  Future<AuthCredential> _googleCredential() async {
+    try {
+      await (_googleInitialization ??= _google.initialize(
+        clientId: _auth.app.options.iosClientId,
+      ));
+      final account = await _google.authenticate();
+      return GoogleAuthProvider.credential(
+        idToken: account.authentication.idToken,
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw const AuthException(AuthError.cancelled);
+      }
+      debugPrint('GoogleSignInException(${e.code}): ${e.description}');
+      throw const AuthException(AuthError.unknown);
+    }
   }
 
   @override
@@ -163,6 +220,8 @@ class FirebaseAuthRepository extends AuthRepository {
   @override
   Future<void> signOut() async {
     await _run(_auth.signOut);
+    // Наступного разу Google знову запропонує обрати обліковий запис.
+    if (_googleInitialization != null) await _google.signOut();
     await _publish(null);
   }
 
@@ -187,6 +246,14 @@ class FirebaseAuthRepository extends AuthRepository {
         group: details.group,
         passwordChangedAt:
             details.passwordChangedAt ?? user.metadata.creationTime,
+        signInMethods: {
+          for (final info in user.providerData)
+            ?switch (info.providerId) {
+              'password' => SignInMethod.password,
+              'google.com' => SignInMethod.google,
+              _ => null,
+            },
+        },
       );
     }
     notifyListeners();
@@ -232,5 +299,9 @@ AuthError authErrorFromCode(String code) => switch (code) {
   'too-many-requests' => AuthError.tooManyRequests,
   'network-request-failed' => AuthError.network,
   'user-disabled' => AuthError.userDisabled,
+  'account-exists-with-different-credential' =>
+    AuthError.accountExistsWithDifferentCredential,
+  'credential-already-in-use' => AuthError.credentialAlreadyInUse,
+  'provider-already-linked' => AuthError.providerAlreadyLinked,
   _ => AuthError.unknown,
 };
