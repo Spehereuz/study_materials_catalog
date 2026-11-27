@@ -5,6 +5,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_snack_bar.dart';
+import '../../core/widgets/disciplines_grid.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../data/models/catalog_snapshot.dart';
@@ -13,7 +14,6 @@ import '../../data/models/user_profile.dart';
 import '../../data/services/analytics_service.dart';
 import '../shell/app_section.dart';
 import '../shell/catalog_controller.dart';
-import 'widgets/disciplines_grid.dart';
 import 'widgets/favorites_card.dart';
 import 'widgets/recent_materials_card.dart';
 import 'widgets/search_launcher.dart';
@@ -207,6 +207,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.small),
               DisciplinesGrid(
                 disciplines: snapshot.disciplines,
+                snapshot: snapshot,
                 onOpen: (_) => onOpenSection(AppSection.disciplines),
               ),
             ],

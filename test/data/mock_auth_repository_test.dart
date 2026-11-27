@@ -108,8 +108,8 @@ void main() {
 
       final demo = await repository.fetch(MockData.demoUser);
       expect(demo.disciplines, hasLength(6));
-      expect(demo.topicCount, 24);
-      expect(demo.materialCount, 83);
+      expect(demo.topicCount, 16);
+      expect(demo.materialCount, 28);
       expect(demo.recent.first.title, 'Лекція 3. Віджети у Flutter');
       expect(demo.favorites, hasLength(3));
 

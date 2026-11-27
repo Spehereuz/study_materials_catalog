@@ -22,9 +22,11 @@ class Discipline {
     required this.semester,
     required this.accent,
     required this.icon,
-    required this.topicCount,
-    required this.materialCount,
+    required this.updatedAt,
   });
+
+  /// Найбільша довжина назви (FR-10).
+  static const maxTitleLength = 100;
 
   final String id;
   final String title;
@@ -32,8 +34,7 @@ class Discipline {
   final int semester;
   final AccentColor accent;
   final DisciplineIcon icon;
-  final int topicCount;
-  final int materialCount;
+  final DateTime updatedAt;
 }
 
 /// Тема в межах дисципліни.
@@ -44,10 +45,25 @@ class Topic {
     required this.disciplineId,
     required this.title,
     required this.order,
+    this.description = '',
   });
+
+  /// Найбільша довжина назви (FR-13).
+  static const maxTitleLength = 150;
 
   final String id;
   final String disciplineId;
   final String title;
+  final String description;
+
+  /// Порядковий номер теми в дисципліні (FR-12).
   final int order;
+
+  Topic copyWith({int? order}) => Topic(
+    id: id,
+    disciplineId: disciplineId,
+    title: title,
+    description: description,
+    order: order ?? this.order,
+  );
 }

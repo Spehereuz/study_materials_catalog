@@ -16,11 +16,28 @@ extension DisciplineIconUi on DisciplineIcon {
   };
 }
 
-/// Картка дисципліни: іконка, назва, кількість тем і матеріалів (FR-08).
+/// Картка дисципліни: іконка, назва, кількість тем і матеріалів (FR-08),
+/// за потреби — викладач і семестр та меню дій (FR-09).
 class DisciplineCard extends StatelessWidget {
-  const DisciplineCard({super.key, required this.discipline, this.onTap});
+  const DisciplineCard({
+    super.key,
+    required this.discipline,
+    required this.topicCount,
+    required this.materialCount,
+    this.subtitle,
+    this.menu,
+    this.onTap,
+  });
 
   final Discipline discipline;
+  final int topicCount;
+  final int materialCount;
+
+  /// Додатковий рядок під назвою, наприклад «Іваненко О. П. · 5 семестр».
+  final String? subtitle;
+
+  /// Кнопка меню в правому верхньому куті.
+  final Widget? menu;
   final VoidCallback? onTap;
 
   @override
@@ -36,10 +53,17 @@ class DisciplineCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TintedIcon(
-                icon: discipline.icon.data,
-                accent: discipline.accent,
-                size: 40,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TintedIcon(
+                    icon: discipline.icon.data,
+                    accent: discipline.accent,
+                    size: 40,
+                  ),
+                  const Spacer(),
+                  ?menu,
+                ],
               ),
               const SizedBox(height: AppSpacing.large),
               Text(
@@ -50,10 +74,19 @@ class DisciplineCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+              if (subtitle case final text?)
+                Text(
+                  text,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               const SizedBox(height: AppSpacing.tiny),
               Text(
-                '${AppStrings.topicsCount(discipline.topicCount)}, '
-                '${AppStrings.materialsCount(discipline.materialCount)}',
+                '${AppStrings.topicsCount(topicCount)}, '
+                '${AppStrings.materialsCount(materialCount)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

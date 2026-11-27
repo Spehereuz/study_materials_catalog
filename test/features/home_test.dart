@@ -12,15 +12,15 @@ void main() {
     await pumpApp(tester, user: MockData.demoUser);
 
     expect(find.text('Вітаємо, Владиславе!'), findsOneWidget);
-    expect(find.text('6 дисциплін, 24 теми, 83 матеріали'), findsOneWidget);
+    expect(find.text('6 дисциплін, 16 тем, 28 матеріалів'), findsOneWidget);
     expect(find.text(AppStrings.recentMaterials), findsOneWidget);
     expect(find.text(AppStrings.favorites), findsOneWidget);
     expect(
       find.text('Кросплатформне програмування › Основи Flutter'),
       findsNWidgets(2),
     );
-    expect(find.text('6 тем, 21 матеріал'), findsOneWidget);
-    expect(find.text('2 теми, 8 матеріалів'), findsOneWidget);
+    expect(find.text('4 теми, 11 матеріалів'), findsOneWidget);
+    expect(find.text('2 теми, 2 матеріали'), findsOneWidget);
   });
 
   testWidgets('star adds a recent material to favorites', (tester) async {

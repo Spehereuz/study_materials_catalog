@@ -58,7 +58,7 @@ void main() {
     expect(find.text(AppStrings.profileData), findsOneWidget);
     expect(find.text('ПЗ-32'), findsOneWidget);
     expect(find.text('6 дисциплін'), findsOneWidget);
-    expect(find.text('83 матеріали'), findsOneWidget);
+    expect(find.text('28 матеріалів'), findsOneWidget);
     expect(find.text('Змінено 14 вер. 2026'), findsOneWidget);
   });
 

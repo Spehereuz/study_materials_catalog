@@ -2,23 +2,31 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_spacing.dart';
-import '../../../core/widgets/discipline_card.dart';
-import '../../../data/models/discipline.dart';
+import '../../data/models/catalog_snapshot.dart';
+import '../../data/models/discipline.dart';
+import '../constants/app_spacing.dart';
+import 'discipline_card.dart';
 
 /// Сітка карток дисциплін: кількість колонок залежить від ширини вікна.
+/// Кількість тем і матеріалів рахується за [snapshot].
 class DisciplinesGrid extends StatelessWidget {
   const DisciplinesGrid({
     super.key,
     required this.disciplines,
+    required this.snapshot,
     required this.onOpen,
+    this.subtitleOf,
+    this.menuOf,
   });
 
   static const _minCardWidth = 200.0;
   static const _maxColumns = 4;
 
   final List<Discipline> disciplines;
+  final CatalogSnapshot snapshot;
   final ValueChanged<Discipline> onOpen;
+  final String Function(Discipline)? subtitleOf;
+  final Widget Function(Discipline)? menuOf;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +49,10 @@ class DisciplinesGrid extends StatelessWidget {
                 width: cardWidth,
                 child: DisciplineCard(
                   discipline: discipline,
+                  topicCount: snapshot.topicCountOf(discipline.id),
+                  materialCount: snapshot.materialCountOf(discipline.id),
+                  subtitle: subtitleOf?.call(discipline),
+                  menu: menuOf?.call(discipline),
                   onTap: () => onOpen(discipline),
                 ),
               ),
