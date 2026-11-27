@@ -4,13 +4,15 @@ import 'package:flutter/services.dart';
 import '../../app_scope.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
-import '../../core/utils/validators.dart';
 import '../../core/widgets/app_snack_bar.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/page_header.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../auth/auth_error_text.dart';
 import 'widgets/change_password_dialog.dart';
+import 'widgets/change_photo_dialog.dart';
 import 'widgets/profile_form_card.dart';
 import 'widgets/profile_summary_card.dart';
 import 'widgets/security_card.dart';
@@ -33,14 +35,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Зберігає стан форми, коли розкладка перемикається між колонками.
   final _formCardKey = GlobalKey();
-  String? _photoError;
+  Future<void> _changePhoto() async {
+    final changed = await showChangePhotoDialog(
+      context,
+      currentUrl: widget.user.photoUrl,
+    );
+    if (!changed || !mounted) return;
+    showAppSnackBar(context, AppStrings.photoChanged);
+  }
 
-  Future<void> _pickPhoto() async {
-    final photo = await AppScope.of(context).photoPicker.pickImage();
-    if (photo == null || !mounted) return;
-    final error = Validators.profilePhoto(photo.name, photo.sizeBytes);
-    setState(() => _photoError = error);
-    if (error == null) showAppSnackBar(context, AppStrings.featureInProgress);
+  /// Повертає стандартний аватар з ініціалами (FR-06).
+  Future<void> _removePhoto() async {
+    String message = AppStrings.photoRemoved;
+    try {
+      await AppScope.of(context).auth.updatePhotoUrl(null);
+    } on AuthException catch (e) {
+      message = e.error.message;
+    }
+    if (!mounted) return;
+    showAppSnackBar(context, message);
   }
 
   Future<void> _changePassword() async {
@@ -69,8 +82,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       user: widget.user,
       disciplineCount: widget.snapshot.disciplines.length,
       materialCount: widget.snapshot.materialCount,
-      onPickPhoto: _pickPhoto,
-      photoError: _photoError,
+      onPickPhoto: _changePhoto,
+      onRemovePhoto: widget.user.photoUrl == null ? null : _removePhoto,
     );
     final security = SecurityCard(
       passwordChangedAt: widget.user.passwordChangedAt,
@@ -81,7 +94,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyO, meta: true): _pickPhoto,
+        const SingleActivator(LogicalKeyboardKey.keyO, meta: true):
+            _changePhoto,
       },
       child: Focus(
         autofocus: true,

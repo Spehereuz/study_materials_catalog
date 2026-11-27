@@ -5,7 +5,6 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/info_chip.dart';
 import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/status_banner.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../data/models/user_profile.dart';
 
@@ -18,7 +17,6 @@ class ProfileSummaryCard extends StatelessWidget {
     required this.materialCount,
     required this.onPickPhoto,
     this.onRemovePhoto,
-    this.photoError,
   });
 
   final UserProfile user;
@@ -26,11 +24,8 @@ class ProfileSummaryCard extends StatelessWidget {
   final int materialCount;
   final VoidCallback onPickPhoto;
 
-  /// `null`, якщо фото не завантажене і видаляти нічого.
+  /// `null`, якщо фото не встановлене і видаляти нічого.
   final VoidCallback? onRemovePhoto;
-
-  /// Повідомлення про файл, який не пройшов перевірку.
-  final String? photoError;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +37,7 @@ class ProfileSummaryCard extends StatelessWidget {
         children: [
           _AvatarWithMenu(
             initials: user.initials,
+            photoUrl: user.photoUrl,
             onPickPhoto: onPickPhoto,
             onRemovePhoto: onRemovePhoto,
           ),
@@ -73,17 +69,11 @@ class ProfileSummaryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.medium),
-          if (photoError != null)
-            StatusBanner(
-              message: photoError!,
-              details: AppStrings.photoFormatHint,
-            )
-          else
-            Text(
-              AppStrings.photoHint,
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              textAlign: TextAlign.center,
-            ),
+          Text(
+            AppStrings.photoHint,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -94,11 +84,13 @@ class ProfileSummaryCard extends StatelessWidget {
 class _AvatarWithMenu extends StatelessWidget {
   const _AvatarWithMenu({
     required this.initials,
+    required this.photoUrl,
     required this.onPickPhoto,
     required this.onRemovePhoto,
   });
 
   final String initials;
+  final String? photoUrl;
   final VoidCallback onPickPhoto;
   final VoidCallback? onRemovePhoto;
 
@@ -143,7 +135,11 @@ class _AvatarWithMenu extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  UserAvatar(initials: initials, size: AppSizes.avatarLarge),
+                  UserAvatar(
+                    initials: initials,
+                    photoUrl: photoUrl,
+                    size: AppSizes.avatarLarge,
+                  ),
                   Positioned(
                     right: -2,
                     bottom: -2,

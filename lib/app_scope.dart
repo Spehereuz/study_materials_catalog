@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/catalog_repository.dart';
-import 'data/services/photo_picker.dart';
 
 /// Надає сервіси застосунку всьому дереву віджетів.
 /// Реалізації підставляються в `main.dart` (Firebase), а в тестах — заглушки.
@@ -11,13 +10,11 @@ class AppScope extends InheritedWidget {
     super.key,
     required this.auth,
     required this.catalog,
-    required this.photoPicker,
     required super.child,
   });
 
   final AuthRepository auth;
   final CatalogRepository catalog;
-  final PhotoPicker photoPicker;
 
   static AppScope of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppScope>();
@@ -27,7 +24,5 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      auth != oldWidget.auth ||
-      catalog != oldWidget.catalog ||
-      photoPicker != oldWidget.photoPicker;
+      auth != oldWidget.auth || catalog != oldWidget.catalog;
 }

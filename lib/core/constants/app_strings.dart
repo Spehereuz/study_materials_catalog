@@ -132,7 +132,24 @@ abstract final class AppStrings {
   static const chooseImage = 'Вибрати зображення…';
   static const removePhoto = 'Видалити фото';
   static const photoHint =
-      'Натисніть на фото, щоб змінити його. JPG або PNG, до 5 МБ.';
+      'Натисніть на фото, щоб обрати готове зображення '
+      'або вставити власне посилання.';
+  static const changePhotoTitle = 'Фото профілю';
+  static const presetPhotos = 'Готові зображення';
+  static const customPhotoUrl = 'Власне посилання на зображення';
+  static const photoUrlHint = 'https://example.com/photo.png';
+  static const previewPhoto = 'Переглянути';
+  static const photoPreviewEmpty = 'Оберіть зображення або вставте посилання';
+  static const photoLoading = 'Завантаження зображення…';
+  static const photoLoaded = 'Так виглядатиме ваше фото';
+  static const photoLoadFailed =
+      'Не вдалося завантажити зображення за цим посиланням';
+  static const save = 'Зберегти';
+  static const photoChanged = 'Фото профілю змінено';
+  static const photoRemoved = 'Фото видалено';
+
+  static String presetPhotoLabel(int number) => 'Готове зображення $number';
+
   static const changePasswordTitle = 'Зміна пароля';
   static const changePasswordSubtitle =
       'Для підтвердження введіть поточний пароль.';
@@ -168,12 +185,7 @@ abstract final class AppStrings {
   static const confirmPasswordRequired = 'Підтвердьте пароль';
   static const passwordsDoNotMatch = 'Паролі не збігаються';
   static const nameRequired = "Введіть ім'я";
-  static const photoFormatHint =
-      'Оберіть зображення JPG або PNG розміром до 5 МБ.';
-
-  static String photoUnsupported(String fileName) =>
-      'Файл «$fileName» не підтримується';
-
-  static String photoTooLarge(String fileName) =>
-      'Файл «$fileName» перевищує 5 МБ';
+  static const photoUrlRequired = 'Вставте посилання на зображення';
+  static const photoUrlInvalid = 'Некоректне посилання';
+  static const photoUrlNotHttps = 'Посилання має починатися з https://';
 }

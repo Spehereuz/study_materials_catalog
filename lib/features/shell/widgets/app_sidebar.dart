@@ -283,7 +283,11 @@ class _UserTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              UserAvatar(initials: user.initials, size: 36),
+              UserAvatar(
+                initials: user.initials,
+                photoUrl: user.photoUrl,
+                size: 36,
+              ),
               const SizedBox(width: AppSpacing.normal),
               Expanded(
                 child: Column(

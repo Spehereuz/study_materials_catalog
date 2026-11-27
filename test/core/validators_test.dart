@@ -46,15 +46,14 @@ void main() {
     expect(Validators.name('Владислав'), isNull);
   });
 
-  test('Validators.profilePhoto accepts JPG/PNG up to 5 MB', () {
+  test('Validators.photoUrl accepts only absolute HTTPS links', () {
+    expect(Validators.photoUrl(' '), AppStrings.photoUrlRequired);
+    expect(Validators.photoUrl('photo.png'), AppStrings.photoUrlInvalid);
+    expect(Validators.photoUrl('https://'), AppStrings.photoUrlInvalid);
     expect(
-      Validators.profilePhoto('photo.heic', 1024),
-      AppStrings.photoUnsupported('photo.heic'),
+      Validators.photoUrl('http://example.com/photo.png'),
+      AppStrings.photoUrlNotHttps,
     );
-    expect(
-      Validators.profilePhoto('photo.PNG', 6 * 1024 * 1024),
-      AppStrings.photoTooLarge('photo.PNG'),
-    );
-    expect(Validators.profilePhoto('photo.jpeg', 1024), isNull);
+    expect(Validators.photoUrl(' https://example.com/photo.png '), isNull);
   });
 }

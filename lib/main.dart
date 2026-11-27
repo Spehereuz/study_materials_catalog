@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/repositories/catalog_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
-import 'data/services/photo_picker.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -21,7 +20,6 @@ Future<void> main() async {
       auth: auth,
       // Дані каталогу — заглушка до інтеграції з Cloud Firestore.
       catalog: MockCatalogRepository(demoForAllUsers: true),
-      photoPicker: const MockPhotoPicker(),
     ),
   );
 }

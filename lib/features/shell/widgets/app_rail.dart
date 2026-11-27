@@ -67,7 +67,11 @@ class AppRail extends StatelessWidget {
                 child: InkResponse(
                   onTap: () => onSelect(AppSection.profile),
                   radius: 24,
-                  child: UserAvatar(initials: user.initials, size: 40),
+                  child: UserAvatar(
+                    initials: user.initials,
+                    photoUrl: user.photoUrl,
+                    size: 40,
+                  ),
                 ),
               ),
             ],

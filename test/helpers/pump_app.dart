@@ -5,7 +5,6 @@ import 'package:study_materials_catalog/app.dart';
 import 'package:study_materials_catalog/data/models/user_profile.dart';
 import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
 import 'package:study_materials_catalog/data/repositories/mock_auth_repository.dart';
-import 'package:study_materials_catalog/data/services/photo_picker.dart';
 
 /// Запускає застосунок із заглушками без затримок у вікні [size].
 /// Якщо задано [user], сесія вже активна і відкривається головне вікно.
@@ -23,7 +22,6 @@ Future<MockAuthRepository> pumpApp(
     StudyMaterialsApp(
       auth: auth,
       catalog: MockCatalogRepository(latency: Duration.zero),
-      photoPicker: const MockPhotoPicker(),
     ),
   );
   await tester.pumpAndSettle();

@@ -1,12 +1,48 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:study_materials_catalog/core/constants/app_avatars.dart';
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
 import 'package:study_materials_catalog/data/repositories/auth_repository.dart';
 import 'package:study_materials_catalog/features/auth/login_screen.dart';
 import 'package:study_materials_catalog/features/profile/profile_screen.dart';
+import 'package:study_materials_catalog/features/profile/widgets/change_photo_dialog.dart';
 
 import '../helpers/pump_app.dart';
+
+/// Прозорий PNG 1×1 замість зображень з мережі, недоступної в тестах.
+final _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);
+
+ImageProvider _fakeImage(String url) =>
+    MemoryImage(url.contains('broken') ? Uint8List(0) : _pixel);
+
+void _openPhotoDialog(WidgetTester tester) {
+  showChangePhotoDialog(
+    tester.element(find.byType(ProfileScreen)),
+    imageFor: _fakeImage,
+  );
+}
+
+/// Декодування зображень відбувається поза тестовим часом.
+Future<void> _settleImages(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pumpAndSettle();
+}
+
+FilledButton _saveButton(WidgetTester tester) => tester.widget<FilledButton>(
+  find.ancestor(
+    of: find.text(AppStrings.save),
+    matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+  ),
+);
 
 Future<void> _openProfile(WidgetTester tester) async {
   await tester.tap(find.text(MockData.demoUser.name));
@@ -52,7 +88,7 @@ void main() {
     expect(find.text(AppStrings.changesSaved), findsOneWidget);
   });
 
-  testWidgets('unsupported photo shows the error banner', (tester) async {
+  testWidgets('custom photo link must use HTTPS', (tester) async {
     await pumpApp(tester, user: MockData.demoUser);
     await _openProfile(tester);
 
@@ -60,11 +96,71 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(AppStrings.chooseImage));
     await tester.pumpAndSettle();
+    expect(find.text(AppStrings.changePhotoTitle), findsOneWidget);
 
-    expect(
-      find.text(AppStrings.photoUnsupported('фото_профілю.heic')),
-      findsOneWidget,
+    await tester.enterText(
+      fieldWithLabel(AppStrings.customPhotoUrl),
+      'http://example.com/photo.png',
     );
+    await tester.tap(find.byTooltip(AppStrings.previewPhoto));
+    await tester.pump();
+
+    expect(find.text(AppStrings.photoUrlNotHttps), findsOneWidget);
+    expect(_saveButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('preset photo is previewed and saved', (tester) async {
+    final auth = await pumpApp(tester, user: MockData.demoUser);
+    await _openProfile(tester);
+    _openPhotoDialog(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel(AppStrings.presetPhotoLabel(3)));
+    await _settleImages(tester);
+    expect(find.text(AppStrings.photoLoaded), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(auth.currentUser?.photoUrl, AppAvatars.presets[2]);
+    expect(find.text(AppStrings.changePhotoTitle), findsNothing);
+  });
+
+  testWidgets('broken custom link cannot be saved', (tester) async {
+    await pumpApp(tester, user: MockData.demoUser);
+    await _openProfile(tester);
+    _openPhotoDialog(tester);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      fieldWithLabel(AppStrings.customPhotoUrl),
+      'https://example.com/broken.png',
+    );
+    await tester.tap(find.byTooltip(AppStrings.previewPhoto));
+    await _settleImages(tester);
+
+    expect(find.text(AppStrings.photoLoadFailed), findsOneWidget);
+    expect(_saveButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('removing the photo restores the initials avatar', (
+    tester,
+  ) async {
+    final auth = await pumpApp(
+      tester,
+      user: MockData.demoUser.copyWith(
+        photoUrl: () => AppAvatars.presets.first,
+      ),
+    );
+    await _openProfile(tester);
+
+    await tester.tap(find.byTooltip(AppStrings.changePhoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.removePhoto));
+    await tester.pumpAndSettle();
+
+    expect(auth.currentUser?.photoUrl, isNull);
+    expect(find.text(AppStrings.photoRemoved), findsOneWidget);
   });
 
   testWidgets('password change checks the current password', (tester) async {

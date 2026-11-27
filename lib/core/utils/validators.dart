@@ -8,8 +8,6 @@ abstract final class Validators {
   static final _digitPattern = RegExp(r'\d');
 
   static const minPasswordLength = 8;
-  static const maxPhotoBytes = 5 * 1024 * 1024;
-  static const _photoExtensions = {'jpg', 'jpeg', 'png'};
 
   /// Електронна пошта: обов'язкова й у форматі name@example.com.
   static String? email(String? value) {
@@ -58,16 +56,15 @@ abstract final class Validators {
     return null;
   }
 
-  /// Фото профілю: JPG або PNG до 5 МБ (FR-06).
-  static String? profilePhoto(String fileName, int sizeBytes) {
-    final dot = fileName.lastIndexOf('.');
-    final extension = dot == -1
-        ? ''
-        : fileName.substring(dot + 1).toLowerCase();
-    if (!_photoExtensions.contains(extension)) {
-      return AppStrings.photoUnsupported(fileName);
+  /// Посилання на фото профілю: абсолютна адреса з протоколом HTTPS (FR-06).
+  static String? photoUrl(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return AppStrings.photoUrlRequired;
+    final uri = Uri.tryParse(text);
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+      return AppStrings.photoUrlInvalid;
     }
-    if (sizeBytes > maxPhotoBytes) return AppStrings.photoTooLarge(fileName);
+    if (uri.scheme != 'https') return AppStrings.photoUrlNotHttps;
     return null;
   }
 }
