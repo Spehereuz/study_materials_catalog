@@ -287,10 +287,15 @@ abstract final class AppStrings {
 
   static String foundCount(int count) => 'Знайдено: ${materialsCount(count)}';
 
-  // Розділи в розробці
-  static const comingSoonTitle = 'Розділ у розробці';
-  static const comingSoonSettings =
-      'Тут можна буде обрати тему оформлення та мову інтерфейсу.';
+  // Налаштування (S12, FR-22)
+  static const appearance = 'Оформлення';
+  static const themeSystem = 'Системна';
+  static const themeLight = 'Світла';
+  static const themeDark = 'Темна';
+  static const languageLabel = 'Мова інтерфейсу';
+  static const languageHint =
+      'Вибір зберігається на цьому комп’ютері. Англійський переклад '
+      'інтерфейсу з’явиться разом із локалізацією (NFR-10).';
 
   // Налаштування: діагностика звітів про помилки
   static const diagnostics = 'Діагностика';

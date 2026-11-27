@@ -5,10 +5,11 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_snack_bar.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/section_card.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../data/services/error_reporter.dart';
+import 'settings_controller.dart';
 
 /// Помилка, яку надсилає розділ «Діагностика», щоб її було легко
 /// впізнати серед звітів Crashlytics.
@@ -21,8 +22,9 @@ class DiagnosticsTestException implements Exception {
   String toString() => 'DiagnosticsTestException: $message';
 }
 
-/// Налаштування S12. Тема й мова (FR-22) з'являться пізніше, а поки тут
-/// є «Діагностика» для перевірки звітів Crashlytics.
+/// Налаштування S12 (FR-22): тема оформлення і мова інтерфейсу, які
+/// застосовуються одразу і зберігаються на пристрої, а також
+/// «Діагностика» для перевірки звітів Crashlytics.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -51,6 +53,9 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsController>();
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -67,10 +72,60 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const EmptyState(
-                      icon: Icons.settings_outlined,
-                      title: AppStrings.comingSoonTitle,
-                      message: AppStrings.comingSoonSettings,
+                    SectionCard(
+                      title: AppStrings.appearance,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SegmentedButton<ThemeMode>(
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: Icon(Icons.brightness_auto_outlined),
+                              label: Text(AppStrings.themeSystem),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: Icon(Icons.light_mode_outlined),
+                              label: Text(AppStrings.themeLight),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_outlined),
+                              label: Text(AppStrings.themeDark),
+                            ),
+                          ],
+                          selected: {settings.themeMode},
+                          onSelectionChanged: (selection) =>
+                              settings.setThemeMode(selection.single),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.large),
+                    SectionCard(
+                      title: AppStrings.languageLabel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SegmentedButton<AppLanguage>(
+                            segments: [
+                              for (final language in AppLanguage.values)
+                                ButtonSegment(
+                                  value: language,
+                                  label: Text(language.label),
+                                ),
+                            ],
+                            selected: {settings.language},
+                            onSelectionChanged: (selection) =>
+                                settings.setLanguage(selection.single),
+                          ),
+                          const SizedBox(height: AppSpacing.small),
+                          Text(
+                            AppStrings.languageHint,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: muted),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.large),
                     SectionCard(

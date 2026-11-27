@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
+import 'package:study_materials_catalog/data/repositories/settings_repository.dart';
 import 'package:study_materials_catalog/features/settings/settings_screen.dart';
 
 import '../helpers/fake_error_reporter.dart';
@@ -45,5 +48,21 @@ void main() {
     await _openSettings(tester);
 
     expect(errors.logs, ['screen: home', 'screen: settings']);
+  });
+
+  testWidgets('dark theme is applied and saved', (tester) async {
+    await pumpApp(tester, user: MockData.demoUser);
+    await _openSettings(tester);
+
+    await tester.tap(find.text(AppStrings.themeDark));
+    await tester.pumpAndSettle();
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString(SharedPreferencesSettingsRepository.themeModeKey),
+      'dark',
+    );
   });
 }

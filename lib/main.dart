@@ -1,11 +1,14 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'data/repositories/catalog_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/settings_repository.dart';
 import 'data/services/analytics_service.dart';
 import 'data/services/error_reporter.dart';
+import 'features/settings/settings_controller.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -31,6 +34,11 @@ Future<void> main() async {
   auth.addListener(syncUserId);
   syncUserId();
 
+  // Тема й мова зберігаються на пристрої (FR-22).
+  final settings = SettingsController(
+    SharedPreferencesSettingsRepository(await SharedPreferences.getInstance()),
+  );
+
   runApp(
     StudyMaterialsApp(
       auth: auth,
@@ -38,6 +46,7 @@ Future<void> main() async {
       catalog: MockCatalogRepository(demoForAllUsers: true),
       analytics: analytics,
       errors: errors,
+      settings: settings,
     ),
   );
 }
