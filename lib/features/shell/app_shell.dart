@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_spacing.dart';
-import '../../core/constants/app_strings.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/services/analytics_service.dart';
@@ -13,8 +12,8 @@ import '../../data/services/error_reporter.dart';
 import '../auth/login_screen.dart';
 import '../disciplines/disciplines_screen.dart';
 import '../home/home_screen.dart';
-import '../placeholder/coming_soon_screen.dart';
 import '../profile/profile_screen.dart';
+import '../search/search_screen.dart';
 import '../settings/settings_screen.dart';
 import 'app_section.dart';
 import 'catalog_controller.dart';
@@ -141,11 +140,7 @@ class _AppShellState extends State<AppShell> {
       AppSection.disciplines => const SectionNavigator(
         child: DisciplinesScreen(),
       ),
-      AppSection.search => const ComingSoonScreen(
-        title: AppStrings.navSearch,
-        icon: Icons.search,
-        message: AppStrings.comingSoonSearch,
-      ),
+      AppSection.search => const SectionNavigator(child: SearchScreen()),
       AppSection.profile => ProfileScreen(
         user: user,
         snapshot: catalog.snapshot,

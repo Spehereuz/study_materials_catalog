@@ -276,14 +276,19 @@ abstract final class AppStrings {
       'Тему «$title» буде видалено разом із ${materialsCount(materials)}. '
       'Дію не можна скасувати.';
 
+  // Пошук (S9, FR-21)
+  static const searchFieldHint = 'Назва, тег або текст конспекту';
+  static const allDisciplinesFilter = 'Усі дисципліни';
+  static const anyTag = 'Будь-який тег';
+  static const favoritesOnly = 'Лише обране';
+  static const nothingFound = 'За запитом нічого не знайдено';
+  static const nothingFoundHint =
+      'Спробуйте інший запит або приберіть частину фільтрів.';
+
+  static String foundCount(int count) => 'Знайдено: ${materialsCount(count)}';
+
   // Розділи в розробці
   static const comingSoonTitle = 'Розділ у розробці';
-  static const comingSoonDisciplines =
-      'Тут буде список дисциплін із сортуванням, створенням, '
-      'редагуванням і видаленням.';
-  static const comingSoonSearch =
-      'Тут буде пошук матеріалів за назвою, тегами й текстом конспектів '
-      'з фільтрами за типом і дисципліною.';
   static const comingSoonSettings =
       'Тут можна буде обрати тему оформлення та мову інтерфейсу.';
 

@@ -10,44 +10,9 @@ import '../../core/widgets/page_header.dart';
 import '../../core/widgets/study_material_tile.dart';
 import '../../data/models/study_material.dart';
 import '../materials/material_detail_screen.dart';
+import '../materials/material_filters.dart';
 import '../materials/material_form_screen.dart';
 import '../shell/catalog_controller.dart';
-
-/// Фільтр матеріалів за типом (FR-15).
-enum MaterialFilter {
-  all(AppStrings.filterAll, null),
-  notes(AppStrings.filterNotes, StudyMaterialType.note),
-  links(AppStrings.filterLinks, StudyMaterialType.link),
-  files(AppStrings.filterFiles, StudyMaterialType.file);
-
-  const MaterialFilter(this.label, this.type);
-
-  final String label;
-  final StudyMaterialType? type;
-
-  bool matches(StudyMaterial material) => type == null || material.type == type;
-}
-
-/// Сортування матеріалів (FR-15).
-enum MaterialSort {
-  updated(AppStrings.sortByUpdated),
-  title(AppStrings.sortByTitle);
-
-  const MaterialSort(this.label);
-
-  final String label;
-
-  List<StudyMaterial> apply(Iterable<StudyMaterial> materials) {
-    final sorted = [...materials];
-    switch (this) {
-      case MaterialSort.updated:
-        sorted.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-      case MaterialSort.title:
-        sorted.sort((a, b) => a.title.compareTo(b.title));
-    }
-    return sorted;
-  }
-}
 
 /// Матеріали теми S7 (FR-15): список із фільтром за типом і сортуванням.
 class MaterialsScreen extends StatefulWidget {
