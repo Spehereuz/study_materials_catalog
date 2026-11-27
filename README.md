@@ -14,6 +14,7 @@
 | 2 | Специфікація вимог і дизайн GUI | ✅ |
 | 3 | Базова структура застосунку та основні екрани без бізнес-логіки | ✅ |
 | 4 | Автентифікація та інтеграція з Firebase | ✅ |
+| 5 | Локальні дані та керування станом | ✅ |
 
 ### ЛР3: екрани
 
@@ -48,10 +49,31 @@
   `recordError`; у «Налаштуваннях» є розділ «Діагностика» з тестовою
   помилкою і тестовим збоєм.
 
-**Заглушки до Cloud Firestore (ЛР5):** дані каталогу (`MockCatalogRepository`
-показує демо-каталог кожному користувачу), навчальний заклад, група і дата
-зміни пароля (`InMemoryProfileDetailsRepository`, зберігаються до
-перезапуску).
+### ЛР5: екрани каталогу, Provider і локальні дані
+
+- **Дисципліни** (S5, FR-09–FR-11): сітка `GridView.builder` із сортуванням
+  за назвою, семестром і датою зміни; створення, редагування (⌘N) і видалення
+  з підтвердженням.
+- **Теми** (S6, FR-12–FR-14): `ReorderableListView` зі зміною порядку
+  перетягуванням, створення, редагування й видалення.
+- **Матеріали теми** (S7, FR-15): `ListView.separated` з фільтром за типом і
+  сортуванням.
+- **Перегляд матеріалу** (FR-16): конспект із форматуванням, посилання або
+  файли; «Обране», редагування, видалення.
+- **Форма матеріалу** (S8, FR-17): тип, дисципліна й тема, вміст за типом,
+  теги, валідація, ⌘S і діалог незбережених змін.
+- **Пошук** (S9, FR-21): `CustomScrollView` зі slivers, пошук за назвою,
+  тегами й текстом, фільтри за типом, дисципліною, тегом і «Лише обране».
+- **Налаштування** (S12, FR-22): тема і мова в `SharedPreferences`.
+- **Provider**: `MultiProvider` надає `AuthRepository`, `CatalogController`
+  (через `ChangeNotifierProxyProvider`, залежить від користувача),
+  `SettingsController` і сервіси; екрани читають стан через `context.watch`,
+  `context.read`, `Consumer`.
+
+**Заглушки до Cloud Firestore:** дані каталогу (hardcoded-дані з
+`MockCatalogRepository`, зміни зберігаються в пам'яті), навчальний заклад,
+група і дата зміни пароля (`InMemoryProfileDetailsRepository`). Відкриття
+посилань і вибір файлів (url_launcher, file_picker, Storage) — у ЛР6.
 
 ## Налаштування Firebase
 
@@ -91,7 +113,8 @@ flutter test
 ```
 
 Тести не звертаються до Firebase: у `pumpApp` підставляються
-`MockAuthRepository`, `FakeAnalytics` і `FakeErrorReporter`.
+`MockAuthRepository`, `FakeAnalytics`, `FakeErrorReporter` і порожні
+`SharedPreferences`.
 
 ### Перевірка Analytics і Crashlytics
 
@@ -120,8 +143,7 @@ open build/macos/Build/Products/Debug/study_materials_catalog.app --args -FIRDeb
 ```text
 lib/
 ├── main.dart              точка входу: Firebase, Crashlytics, сесія, сервіси
-├── app.dart               MaterialApp, тема, вибір першого екрана
-├── app_scope.dart         InheritedWidget із репозиторіями та сервісами
+├── app.dart               MultiProvider, MaterialApp, тема, перший екран
 ├── firebase_options.dart  конфігурація Firebase (FlutterFire CLI)
 ├── core/
 │   ├── constants/         відступи, рядки інтерфейсу, готові аватари
@@ -132,13 +154,15 @@ lib/
 │   ├── models/            профіль, дисципліна, тема, матеріал
 │   ├── mock/              hardcoded-дані з макетів ЛР2
 │   ├── repositories/      AuthRepository (Firebase і заглушка), каталог,
-│   │                      додаткові дані профілю
+│   │                      додаткові дані профілю, налаштування
 │   └── services/          Analytics і Crashlytics
 └── features/
     ├── auth/              вхід, реєстрація, відновлення пароля
-    ├── shell/             оболонка з бічною панеллю та рейлом
+    ├── shell/             оболонка, стан каталогу, навігатор розділу
     ├── home/              головний екран
+    ├── disciplines/       дисципліни, теми, матеріали теми
+    ├── materials/         перегляд і форма матеріалу
+    ├── search/            пошук і фільтри
     ├── profile/           профіль, пароль, фото, способи входу
-    ├── settings/          налаштування і діагностика Crashlytics
-    └── placeholder/       заглушка розділів у розробці
+    └── settings/          тема, мова, діагностика Crashlytics
 ```
