@@ -75,7 +75,7 @@ class StudyMaterialsApp extends StatelessWidget {
       // Застосунок перебудовується, коли користувач змінює тему.
       child: Consumer<SettingsController>(
         builder: (context, settings, _) => MaterialApp(
-          // На macOS це заголовок вікна: у dev він закінчується на «DEV».
+          // Назва для системи; заголовок вікна macOS задає WindowTitle.
           title: config.appName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),

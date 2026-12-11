@@ -6,6 +6,7 @@ import 'package:supabase/supabase.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/utils/app_log.dart';
+import 'core/utils/window_title.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/file_storage_repository.dart';
 import 'data/repositories/firestore_catalog_repository.dart';
@@ -24,6 +25,7 @@ Future<void> main() async {
   // або config/prod.json.
   final config = AppConfig.fromEnvironment();
   AppLog.enabled = config.verboseLogging;
+  await WindowTitle.set(config.appName);
   AppLog.d(
     'config',
     '${config.environment.name}: "${config.appName}", '

@@ -14,6 +14,20 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    // Заголовок вікна задає Dart-код за конфігурацією середовища
+    // (APP_NAME у config/dev.json або config/prod.json).
+    let windowChannel = FlutterMethodChannel(
+      name: "study_materials_catalog/window",
+      binaryMessenger: flutterViewController.engine.binaryMessenger)
+    windowChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "setTitle", let title = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self?.title = title
+      result(nil)
+    }
+
     super.awakeFromNib()
   }
 }
