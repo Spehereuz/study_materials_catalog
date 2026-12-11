@@ -16,6 +16,7 @@
 | 4 | Автентифікація та інтеграція з Firebase | ✅ |
 | 5 | Локальні дані та керування станом | ✅ |
 | 6 | Синхронізація з хмарою, файли й медіа | ✅ |
+| 7 | Середовища dev і prod, CI/CD | ✅ |
 
 ### ЛР3: екрани
 
@@ -114,6 +115,34 @@
 - **Демо-каталог**: «Налаштування» → «Діагностика» → «Заповнити
   демо-каталог» записує дані з макетів ЛР2 у Firestore.
 
+### ЛР7: середовища та CI/CD
+
+- **Дві конфігурації** у файлах `config/dev.json` і `config/prod.json`
+  передаються під час збирання через `--dart-define-from-file` і читаються
+  класом `AppConfig` (`String/bool.fromEnvironment`). Без файлу застосунок
+  запускається як dev.
+
+  | Параметр | dev | prod |
+  |---|---|---|
+  | `APP_ENV` | `dev` | `prod` |
+  | `APP_NAME` (заголовок вікна) | `Каталог матеріалів DEV` | `Каталог навчальних матеріалів` |
+  | `VERBOSE_LOGGING` | `true` | `false` |
+  | `ANALYTICS_ENABLED` | `false` | `true` |
+
+- **Відмінності dev:** бейдж «DEV» у бічній панелі, докладні логи в консолі
+  (`[catalog]`, `[storage]`, `[analytics]`, `[auth]`), вимкнений збір Firebase
+  Analytics, розділ «Діагностика» в налаштуваннях. Звіти Crashlytics мають
+  ключ `environment`. Обидва середовища використовують той самий проєкт
+  Firebase і Supabase.
+- **CI/CD у GitHub Actions** (`.github/workflows/macos.yml`): на push і pull
+  request у `main` раннер `macos-26` встановлює Flutter 3.47.4, перевіряє
+  форматування, виконує `flutter analyze` і `flutter test`, збирає release з
+  `config/prod.json` і зберігає zip з `.app` як артефакт на 14 днів. Ручний
+  запуск (Actions → macOS build → Run workflow) дозволяє обрати dev або prod.
+  Сертифіката розробника в CI немає, тому застосунок збирається без підпису
+  Xcode (лише ad-hoc підпис лінкера): після завантаження його треба
+  розблокувати командою `xattr -cr study_materials_catalog.app`.
+
 ## Налаштування Firebase
 
 Проєкт уже налаштований (`firebase_options.dart`, `GoogleService-Info.plist`,
@@ -146,7 +175,14 @@
 
 ```bash
 flutter pub get
-flutter run -d macos
+flutter run -d macos --dart-define-from-file=config/dev.json
+flutter run -d macos --dart-define-from-file=config/prod.json
+```
+
+Release-збірка з конфігурацією prod:
+
+```bash
+flutter build macos --release --dart-define-from-file=config/prod.json
 ```
 
 Перевірка коду:
@@ -164,14 +200,16 @@ flutter test
 
 ### Перевірка Analytics і Crashlytics
 
-Події в **Analytics → DebugView** з'являються, якщо запустити застосунок з
-режимом налагодження:
+Події в **Analytics → DebugView** з'являються, якщо зібрати застосунок з
+конфігурацією prod (у dev аналітика вимкнена) і запустити з режимом
+налагодження:
 
 ```bash
+flutter build macos --debug --dart-define-from-file=config/prod.json
 open build/macos/Build/Products/Debug/study_materials_catalog.app --args -FIRDebugEnabled
 ```
 
-Для **Crashlytics**: «Налаштування» → «Діагностика» → «Надіслати тестову
+Для **Crashlytics** (збірка dev): «Налаштування» → «Діагностика» → «Надіслати тестову
 помилку» (нефатальна) або «Згенерувати тестовий збій» (фатальна). Звіт про
 збій надсилається під час наступного запуску застосунку.
 
@@ -191,15 +229,18 @@ open build/macos/Build/Products/Debug/study_materials_catalog.app --args -FIRDeb
 ## Структура `lib/`
 
 ```text
+.github/workflows/macos.yml  CI/CD: перевірки, збірка, артефакт
+config/dev.json, prod.json   конфігурації середовищ
 lib/
-├── main.dart              точка входу: Firebase, Crashlytics, сесія, сервіси
+├── main.dart              точка входу: конфігурація, Firebase, сесія, сервіси
 ├── app.dart               MultiProvider, MaterialApp, тема, перший екран
 ├── firebase_options.dart  конфігурація Firebase (FlutterFire CLI)
 ├── supabase_options.dart  проєкт Supabase і bucket для файлів
 ├── core/
+│   ├── config/            AppConfig: середовище dev або prod
 │   ├── constants/         відступи, рядки інтерфейсу, готові аватари
 │   ├── theme/             тема Material 3 та акцентні кольори
-│   ├── utils/             валідатори, дати, відмінки, типи файлів
+│   ├── utils/             валідатори, дати, відмінки, типи файлів, логи dev
 │   └── widgets/           перевикористовувані віджети
 ├── data/
 │   ├── models/            профіль, дисципліна, тема, матеріал (fromMap/toMap)
