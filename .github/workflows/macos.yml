@@ -1,0 +1,79 @@
+# CI/CD для macOS-застосунку «Каталог навчальних матеріалів» (ЛР7):
+# перевірки коду, тести й збирання з конфігурацією середовища. Готовий
+# застосунок зберігається як артефакт запуску.
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Ручний запуск з вибором середовища (Actions → macOS build → Run workflow).
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Конфігурація збірки (config/<середовище>.json)
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+# Новий push скасовує незавершену збірку тієї самої гілки.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Analyze, test and build (${{ inputs.environment || 'prod' }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # Автоматичні збірки (push, pull request) використовують prod.
+      APP_ENV: ${{ inputs.environment || 'prod' }}
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.4
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      # Сертифіката розробника в CI немає, тому застосунок збирається без
+      # підпису Xcode; лінкер ставить ad-hoc підпис.
+      - name: Build the macOS app (${{ env.APP_ENV }})
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: "NO"
+          FLUTTER_XCODE_CODE_SIGNING_REQUIRED: "NO"
+          FLUTTER_XCODE_CODE_SIGN_IDENTITY: ""
+        run: flutter build macos --release --dart-define-from-file=config/${APP_ENV}.json
+
+      # ditto зберігає символьні посилання й права виконання всередині .app.
+      - name: Package the app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/Build/Products/Release/study_materials_catalog.app \
+            "study_materials_catalog-${APP_ENV}-macos.zip"
+
+      - name: Upload the artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: study_materials_catalog-${{ env.APP_ENV }}-macos
+          path: study_materials_catalog-${{ env.APP_ENV }}-macos.zip
+          retention-days: 14
+          if-no-files-found: error
