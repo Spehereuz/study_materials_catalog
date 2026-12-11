@@ -3,6 +3,18 @@ import 'package:flutter/foundation.dart';
 import 'discipline.dart';
 import 'study_material.dart';
 
+/// Стан синхронізації каталогу з Cloud Firestore (FR-23).
+enum SyncStatus {
+  /// Усі зміни збережено на сервері.
+  synced,
+
+  /// Є локальні зміни, які ще не підтвердив сервер.
+  pending,
+
+  /// Дані взято з локального кешу, бо немає зв'язку із сервером.
+  offline,
+}
+
 /// Знімок каталогу користувача: дисципліни, теми й матеріали.
 /// Незмінний: кожна зміна каталогу створює новий знімок.
 @immutable
@@ -11,6 +23,7 @@ class CatalogSnapshot {
     required this.disciplines,
     required this.topics,
     required this.materials,
+    this.syncStatus = SyncStatus.synced,
   });
 
   static const empty = CatalogSnapshot(
@@ -25,6 +38,7 @@ class CatalogSnapshot {
   final List<Discipline> disciplines;
   final List<Topic> topics;
   final List<StudyMaterial> materials;
+  final SyncStatus syncStatus;
 
   bool get isEmpty => disciplines.isEmpty;
 
@@ -73,11 +87,13 @@ class CatalogSnapshot {
     List<Discipline>? disciplines,
     List<Topic>? topics,
     List<StudyMaterial>? materials,
+    SyncStatus? syncStatus,
   }) {
     return CatalogSnapshot(
       disciplines: disciplines ?? this.disciplines,
       topics: topics ?? this.topics,
       materials: materials ?? this.materials,
+      syncStatus: syncStatus ?? this.syncStatus,
     );
   }
 

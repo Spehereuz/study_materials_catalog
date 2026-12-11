@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/models/catalog_snapshot.dart';
@@ -5,54 +7,78 @@ import '../../data/models/discipline.dart';
 import '../../data/models/study_material.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/services/error_reporter.dart';
 
 /// Стан каталогу: завантаження, створення, редагування й видалення
 /// дисциплін, тем і матеріалів. Надається всьому застосунку через Provider
 /// (ChangeNotifierProxyProvider), тому зміни одразу видно на всіх екранах.
 ///
-/// До інтеграції з Cloud Firestore зміни зберігаються лише в пам'яті.
+/// Каталог читається з потоку [CatalogRepository.watch], а зміни
+/// записуються в репозиторій (Cloud Firestore). Новий знімок приходить
+/// з потоку одразу після запису, ще до відповіді сервера, тож екрани
+/// не чекають мережі. Якщо запис не вдався, [error] містить повідомлення.
 class CatalogController extends ChangeNotifier {
-  CatalogController(this._repository, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  CatalogController(
+    this._repository, {
+    this._errors,
+    DateTime Function()? clock,
+  }) : _clock = clock ?? DateTime.now;
 
   final CatalogRepository _repository;
+  final ErrorReporter? _errors;
   final DateTime Function() _clock;
+  StreamSubscription<CatalogSnapshot>? _subscription;
   CatalogSnapshot _snapshot = CatalogSnapshot.empty;
   bool _isLoading = false;
   bool _isDisposed = false;
   int _nextId = 0;
+  CatalogFailure? _error;
 
   CatalogSnapshot get snapshot => _snapshot;
   bool get isLoading => _isLoading;
+
+  /// Остання помилка завантаження чи запису; [clearError] скидає її,
+  /// коли екран показав повідомлення.
+  CatalogFailure? get error => _error;
 
   /// Користувач, чий каталог завантажено.
   String? _userId;
 
   /// Викликається ProxyProvider при кожній зміні стану автентифікації:
-  /// після входу завантажує каталог, після виходу очищає його.
+  /// після входу підписується на каталог, після виходу очищає його.
   void syncUser(UserProfile? user) {
     if (user?.id == _userId) return;
     _userId = user?.id;
-    if (user == null) {
-      _snapshot = CatalogSnapshot.empty;
-      _notify();
-    } else {
-      load(user);
-    }
-  }
-
-  Future<void> load(UserProfile user) async {
-    _isLoading = true;
+    _subscription?.cancel();
+    _subscription = null;
+    _snapshot = CatalogSnapshot.empty;
+    _error = null;
+    _isLoading = user != null;
     _notify();
-    try {
-      _snapshot = await _repository.fetch(user);
-    } finally {
-      _isLoading = false;
-      _notify();
-    }
+    if (user == null) return;
+
+    _subscription = _repository
+        .watch(user.id)
+        .listen(
+          (snapshot) {
+            _snapshot = snapshot;
+            _isLoading = false;
+            _notify();
+          },
+          onError: (Object error, StackTrace stack) {
+            _isLoading = false;
+            _fail(CatalogFailure.load, error, stack);
+          },
+        );
   }
 
-  /// Новий ідентифікатор для об'єкта, створеного на пристрої.
+  void clearError() {
+    if (_error == null) return;
+    _error = null;
+    _notify();
+  }
+
+  /// Новий ідентифікатор документа, створеного на пристрої.
   String newId(String prefix) =>
       '$prefix-${_clock().microsecondsSinceEpoch}-${_nextId++}';
 
@@ -66,125 +92,89 @@ class CatalogController extends ChangeNotifier {
     );
   }
 
-  /// Додає нову дисципліну або замінює наявну з тим самим id.
-  void saveDiscipline(Discipline discipline) {
-    _update(
-      _snapshot.copyWith(
-        disciplines: _upsert(_snapshot.disciplines, discipline, (d) => d.id),
-      ),
-    );
-  }
+  /// Створює нову дисципліну або змінює наявну з тим самим id.
+  Future<void> saveDiscipline(Discipline discipline) =>
+      _write((userId) => _repository.saveDiscipline(userId, discipline));
 
   /// Видаляє дисципліну разом з її темами та матеріалами (FR-11).
-  void deleteDiscipline(String disciplineId) {
-    _update(
-      _snapshot.copyWith(
-        disciplines: [
-          for (final d in _snapshot.disciplines)
-            if (d.id != disciplineId) d,
-        ],
-        topics: [
-          for (final t in _snapshot.topics)
-            if (t.disciplineId != disciplineId) t,
-        ],
-        materials: [
-          for (final m in _snapshot.materials)
-            if (m.disciplineId != disciplineId) m,
-        ],
-      ),
-    );
-  }
+  Future<void> deleteDiscipline(String disciplineId) => _write(
+    (userId) => _repository.deleteDiscipline(userId, disciplineId),
+    failure: CatalogFailure.delete,
+  );
 
   // ---------- Теми (FR-12–FR-14) ----------
 
   /// Додає тему в кінець дисципліни або змінює наявну (FR-13).
-  void saveTopic(Topic topic) {
+  Future<void> saveTopic(Topic topic) {
     final exists = _snapshot.topic(topic.id) != null;
     final saved = exists
         ? topic
         : topic.copyWith(order: _snapshot.topicCountOf(topic.disciplineId) + 1);
-    _update(
-      _snapshot.copyWith(topics: _upsert(_snapshot.topics, saved, (t) => t.id)),
-    );
+    return _write((userId) => _repository.saveTopic(userId, saved));
   }
 
   /// Змінює порядок тем після перетягування (FR-12). [newIndex] —
-  /// позиція теми в списку, з якого її вже вилучено.
-  void reorderTopics(String disciplineId, int oldIndex, int newIndex) {
+  /// позиція теми в списку, з якого її вже вилучено. Записуються лише
+  /// теми, чий номер змінився.
+  Future<void> reorderTopics(String disciplineId, int oldIndex, int newIndex) {
     final ordered = _snapshot.topicsOf(disciplineId);
     ordered.insert(newIndex, ordered.removeAt(oldIndex));
-    final orders = {for (final (i, t) in ordered.indexed) t.id: i + 1};
-    _update(
-      _snapshot.copyWith(
-        topics: [
-          for (final t in _snapshot.topics)
-            orders.containsKey(t.id) ? t.copyWith(order: orders[t.id]) : t,
-        ],
-      ),
-    );
+    final changed = [
+      for (final (i, topic) in ordered.indexed)
+        if (topic.order != i + 1) topic.copyWith(order: i + 1),
+    ];
+    if (changed.isEmpty) return Future.value();
+    return _write((userId) => _repository.saveTopicOrder(userId, changed));
   }
 
   /// Видаляє тему разом з її матеріалами (FR-14).
-  void deleteTopic(String topicId) {
-    _update(
-      _snapshot.copyWith(
-        topics: [
-          for (final t in _snapshot.topics)
-            if (t.id != topicId) t,
-        ],
-        materials: [
-          for (final m in _snapshot.materials)
-            if (m.topicId != topicId) m,
-        ],
-      ),
-    );
-  }
+  Future<void> deleteTopic(String topicId) => _write(
+    (userId) => _repository.deleteTopic(userId, topicId),
+    failure: CatalogFailure.delete,
+  );
 
   // ---------- Матеріали (FR-15–FR-20) ----------
 
-  void saveMaterial(StudyMaterial material) {
-    _update(
-      _snapshot.copyWith(
-        materials: _upsert(_snapshot.materials, material, (m) => m.id),
-      ),
-    );
-  }
+  Future<void> saveMaterial(StudyMaterial material) =>
+      _write((userId) => _repository.saveMaterial(userId, material));
 
-  void deleteMaterial(String materialId) {
-    _update(
-      _snapshot.copyWith(
-        materials: [
-          for (final m in _snapshot.materials)
-            if (m.id != materialId) m,
-        ],
-      ),
-    );
-  }
+  Future<void> deleteMaterial(String materialId) => _write(
+    (userId) => _repository.deleteMaterial(userId, materialId),
+    failure: CatalogFailure.delete,
+  );
 
   /// Позначає матеріал відкритим, щоб він з'явився в «Нещодавніх» (FR-08).
-  void markOpened(String materialId) {
-    final material = _snapshot.material(materialId);
-    if (material == null) return;
-    saveMaterial(material.copyWith(lastOpenedAt: _clock()));
+  Future<void> markOpened(String materialId) {
+    if (_snapshot.material(materialId) == null) return Future.value();
+    return _write(
+      (userId) => _repository.markOpened(userId, materialId, _clock()),
+    );
   }
 
-  /// Позначка оновлюється в інтерфейсі одразу, без очікування сервера.
-  Future<void> setFavorite(String materialId, {required bool value}) async {
-    _update(_snapshot.withFavorite(materialId, value: value));
-    await _repository.setFavorite(materialId, value: value);
+  /// Додає матеріал до обраного або прибирає з нього (FR-20).
+  Future<void> setFavorite(String materialId, {required bool value}) => _write(
+    (userId) => _repository.setFavorite(userId, materialId, value: value),
+  );
+
+  /// Виконує запис для поточного користувача. Помилка не передається
+  /// далі, а зберігається в [error], щоб екран показав повідомлення.
+  Future<void> _write(
+    Future<void> Function(String userId) write, {
+    CatalogFailure failure = CatalogFailure.save,
+  }) async {
+    final userId = _userId;
+    if (userId == null) return;
+    try {
+      await write(userId);
+    } catch (error, stack) {
+      _fail(failure, error, stack);
+    }
   }
 
-  void _update(CatalogSnapshot snapshot) {
-    _snapshot = snapshot;
+  void _fail(CatalogFailure failure, Object error, StackTrace stack) {
+    _error = failure;
     _notify();
-  }
-
-  static List<T> _upsert<T>(List<T> items, T item, String Function(T) idOf) {
-    final id = idOf(item);
-    final exists = items.any((i) => idOf(i) == id);
-    return exists
-        ? [for (final i in items) idOf(i) == id ? item : i]
-        : [...items, item];
+    _errors?.recordError(error, stack, reason: 'Catalog: ${failure.name}');
   }
 
   void _notify() {
@@ -194,6 +184,10 @@ class CatalogController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _subscription?.cancel();
     super.dispose();
   }
 }
+
+/// Операція з каталогом, яка завершилася помилкою.
+enum CatalogFailure { load, save, delete }

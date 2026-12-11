@@ -7,9 +7,9 @@ import 'package:study_materials_catalog/data/models/study_material.dart';
 import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
 import 'package:study_materials_catalog/features/shell/catalog_controller.dart';
 
-Future<CatalogController> _loaded() async {
+Future<CatalogController> _loaded({MockCatalogRepository? repository}) async {
   final controller = CatalogController(
-    MockCatalogRepository(latency: Duration.zero),
+    repository ?? MockCatalogRepository(latency: Duration.zero),
   );
   controller.syncUser(MockData.demoUser);
   await pumpEventQueue();
@@ -38,7 +38,7 @@ void main() {
       updatedAt: DateTime(2026, 11, 27),
     );
 
-    controller.saveDiscipline(discipline);
+    await controller.saveDiscipline(discipline);
     expect(controller.isDisciplineTitleTaken(' комп’ютерні мережі'), isTrue);
     expect(
       controller.isDisciplineTitleTaken(
@@ -50,7 +50,7 @@ void main() {
 
     final before = controller.snapshot.materialCount;
     final removed = controller.snapshot.materialCountOf('d-databases');
-    controller.deleteDiscipline('d-databases');
+    await controller.deleteDiscipline('d-databases');
     expect(controller.snapshot.discipline('d-databases'), isNull);
     expect(controller.snapshot.topicsOf('d-databases'), isEmpty);
     expect(controller.snapshot.materialCount, before - removed);
@@ -58,7 +58,7 @@ void main() {
 
   test('new topic goes last and topics can be reordered', () async {
     final controller = await _loaded();
-    controller.saveTopic(
+    await controller.saveTopic(
       Topic(
         id: controller.newId('t'),
         disciplineId: 'd-cross-platform',
@@ -73,7 +73,7 @@ void main() {
         .map((t) => t.title);
     expect(titles.last, 'Навігація');
 
-    controller.reorderTopics('d-cross-platform', 4, 0);
+    await controller.reorderTopics('d-cross-platform', 4, 0);
     expect(
       controller.snapshot.topicsOf('d-cross-platform').first.title,
       'Навігація',
@@ -93,13 +93,27 @@ void main() {
       updatedAt: DateTime(2026, 11, 27),
     );
 
-    controller.saveMaterial(material);
+    await controller.saveMaterial(material);
     expect(controller.snapshot.materialsOfTopic('t-memory'), hasLength(2));
 
-    controller.markOpened(material.id);
+    await controller.markOpened(material.id);
     expect(controller.snapshot.recent.first.id, material.id);
 
-    controller.deleteMaterial(material.id);
+    await controller.deleteMaterial(material.id);
     expect(controller.snapshot.material(material.id), isNull);
+  });
+
+  test('failed write is reported and keeps the catalog unchanged', () async {
+    final repository = MockCatalogRepository(latency: Duration.zero);
+    final controller = await _loaded(repository: repository);
+    final before = controller.snapshot.disciplines.length;
+
+    repository.failNextWrite = Exception('permission-denied');
+    await controller.deleteDiscipline('d-databases');
+    expect(controller.error, CatalogFailure.delete);
+    expect(controller.snapshot.disciplines, hasLength(before));
+
+    controller.clearError();
+    expect(controller.error, isNull);
   });
 }

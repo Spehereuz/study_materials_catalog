@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
-import 'data/repositories/catalog_repository.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/firestore_catalog_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/services/analytics_service.dart';
 import 'data/services/error_reporter.dart';
@@ -42,8 +42,8 @@ Future<void> main() async {
   runApp(
     StudyMaterialsApp(
       auth: auth,
-      // Дані каталогу — заглушка до інтеграції з Cloud Firestore.
-      catalog: MockCatalogRepository(demoForAllUsers: true),
+      // Дисципліни, теми й матеріали зберігаються в Cloud Firestore.
+      catalog: FirestoreCatalogRepository(),
       analytics: analytics,
       errors: errors,
       settings: settings,

@@ -45,8 +45,10 @@ class StudyMaterialsApp extends StatelessWidget {
         // Каталог користувача завантажується після входу і очищається
         // після виходу, тому залежить від стану автентифікації.
         ChangeNotifierProxyProvider<AuthRepository, CatalogController>(
-          create: (context) =>
-              CatalogController(context.read<CatalogRepository>()),
+          create: (context) => CatalogController(
+            context.read<CatalogRepository>(),
+            errors: context.read<ErrorReporter>(),
+          ),
           update: (_, auth, controller) =>
               controller!..syncUser(auth.currentUser),
         ),

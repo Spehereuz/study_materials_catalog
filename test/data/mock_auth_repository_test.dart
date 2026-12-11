@@ -106,7 +106,7 @@ void main() {
     () async {
       final repository = MockCatalogRepository(latency: Duration.zero);
 
-      final demo = await repository.fetch(MockData.demoUser);
+      final demo = await repository.watch(MockData.demoUser.id).first;
       expect(demo.disciplines, hasLength(6));
       expect(demo.topicCount, 16);
       expect(demo.materialCount, 28);
@@ -118,7 +118,10 @@ void main() {
         email: 'olena@example.com',
         password: 'secret123',
       );
-      expect(await repository.fetch(auth.currentUser!), CatalogSnapshot.empty);
+      expect(
+        await repository.watch(auth.currentUser!.id).first,
+        CatalogSnapshot.empty,
+      );
     },
   );
 }
