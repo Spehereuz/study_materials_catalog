@@ -59,12 +59,15 @@ class _TopicFormDialogState extends State<TopicFormDialog> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final catalog = context.read<CatalogController>();
+    final now = DateTime.now();
     final topic = Topic(
       id: widget.topic?.id ?? catalog.newId('t'),
       disciplineId: widget.disciplineId,
       title: _titleController.text.trim(),
       description: _descriptionController.text.trim(),
       order: widget.topic?.order ?? 0,
+      createdAt: widget.topic?.createdAt ?? now,
+      updatedAt: now,
     );
     catalog.saveTopic(topic);
     Navigator.of(context).pop(topic);

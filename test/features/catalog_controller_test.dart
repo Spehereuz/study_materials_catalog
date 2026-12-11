@@ -34,6 +34,7 @@ void main() {
       semester: 6,
       accent: AccentColor.teal,
       icon: DisciplineIcon.terminal,
+      createdAt: DateTime(2026, 11, 27),
       updatedAt: DateTime(2026, 11, 27),
     );
 
@@ -63,6 +64,8 @@ void main() {
         disciplineId: 'd-cross-platform',
         title: 'Навігація',
         order: 0,
+        createdAt: DateTime(2026, 11, 27),
+        updatedAt: DateTime(2026, 11, 27),
       ),
     );
     final titles = controller.snapshot

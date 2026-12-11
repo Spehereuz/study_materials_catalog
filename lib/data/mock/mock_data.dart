@@ -31,6 +31,7 @@ abstract final class MockData {
       semester: 5,
       accent: AccentColor.indigo,
       icon: DisciplineIcon.code,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 11, 20),
     ),
     Discipline(
@@ -40,6 +41,7 @@ abstract final class MockData {
       semester: 5,
       accent: AccentColor.teal,
       icon: DisciplineIcon.database,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 10, 29),
     ),
     Discipline(
@@ -49,6 +51,7 @@ abstract final class MockData {
       semester: 4,
       accent: AccentColor.red,
       icon: DisciplineIcon.requirements,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 10, 3),
     ),
     Discipline(
@@ -58,6 +61,7 @@ abstract final class MockData {
       semester: 3,
       accent: AccentColor.olive,
       icon: DisciplineIcon.terminal,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 9, 15),
     ),
     Discipline(
@@ -67,6 +71,7 @@ abstract final class MockData {
       semester: 5,
       accent: AccentColor.purple,
       icon: DisciplineIcon.diagram,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 11, 2),
     ),
     Discipline(
@@ -76,17 +81,23 @@ abstract final class MockData {
       semester: 4,
       accent: AccentColor.orange,
       icon: DisciplineIcon.language,
+      createdAt: _semesterStart,
       updatedAt: DateTime(2026, 9, 5),
     ),
   ];
 
-  static const topics = [
+  /// Дата створення демонстраційних дисциплін і тем.
+  static final _semesterStart = DateTime(2026, 9);
+
+  static final topics = [
     Topic(
       id: 't-flutter-basics',
       disciplineId: 'd-cross-platform',
       title: 'Основи Flutter',
       description: 'Віджети, дерево елементів, розмітка',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-state',
@@ -94,6 +105,8 @@ abstract final class MockData {
       title: 'Керування станом',
       description: 'setState, Provider, BLoC',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-firebase',
@@ -101,6 +114,8 @@ abstract final class MockData {
       title: 'Firebase',
       description: 'Authentication, Analytics, Crashlytics',
       order: 3,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-labs',
@@ -108,6 +123,8 @@ abstract final class MockData {
       title: 'Лабораторні роботи',
       description: 'Методичні вказівки та звіти',
       order: 4,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-db-design',
@@ -115,6 +132,8 @@ abstract final class MockData {
       title: 'Проєктування БД',
       description: 'ER-моделі та нормалізація',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-sql',
@@ -122,6 +141,8 @@ abstract final class MockData {
       title: 'SQL',
       description: 'Запити, з’єднання, агрегатні функції',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-transactions',
@@ -129,6 +150,8 @@ abstract final class MockData {
       title: 'Транзакції',
       description: 'ACID і рівні ізоляції',
       order: 3,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-req-types',
@@ -136,6 +159,8 @@ abstract final class MockData {
       title: 'Види вимог',
       description: 'Функціональні та нефункціональні вимоги',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-srs',
@@ -143,12 +168,16 @@ abstract final class MockData {
       title: 'Специфікація SRS',
       description: 'Структура документа за IEEE 830',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-use-cases',
       disciplineId: 'd-requirements',
       title: 'Варіанти використання',
       order: 3,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-processes',
@@ -156,6 +185,8 @@ abstract final class MockData {
       title: 'Процеси та потоки',
       description: 'Планування, синхронізація',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-memory',
@@ -163,6 +194,8 @@ abstract final class MockData {
       title: 'Керування пам’яттю',
       description: 'Сторінкова організація, віртуальна пам’ять',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-uml',
@@ -170,12 +203,16 @@ abstract final class MockData {
       title: 'UML-діаграми',
       description: 'Класів, послідовностей, станів',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-patterns',
       disciplineId: 'd-modeling',
       title: 'Патерни проєктування',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-vocabulary',
@@ -183,12 +220,16 @@ abstract final class MockData {
       title: 'IT Vocabulary',
       description: 'Професійна лексика',
       order: 1,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
     Topic(
       id: 't-presentations',
       disciplineId: 'd-english',
       title: 'Presentations',
       order: 2,
+      createdAt: _semesterStart,
+      updatedAt: _semesterStart,
     ),
   ];
 

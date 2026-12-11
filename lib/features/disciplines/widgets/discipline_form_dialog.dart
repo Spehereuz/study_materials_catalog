@@ -72,6 +72,7 @@ class _DisciplineFormDialogState extends State<DisciplineFormDialog> {
       return;
     }
     final catalog = context.read<CatalogController>();
+    final now = DateTime.now();
     final discipline = Discipline(
       id: widget.discipline?.id ?? catalog.newId('d'),
       title: _titleController.text.trim(),
@@ -79,7 +80,8 @@ class _DisciplineFormDialogState extends State<DisciplineFormDialog> {
       semester: _semester,
       accent: _accent,
       icon: _icon,
-      updatedAt: DateTime.now(),
+      createdAt: widget.discipline?.createdAt ?? now,
+      updatedAt: now,
     );
     catalog.saveDiscipline(discipline);
     Navigator.of(context).pop(discipline);
