@@ -6,15 +6,17 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../models/profile_details.dart';
 import '../models/user_profile.dart';
 import '../services/error_reporter.dart';
 import 'auth_repository.dart';
-import 'profile_details_repository.dart';
+import 'profile_repository.dart';
 
 /// Реалізація [AuthRepository] через Firebase Authentication.
 ///
-/// Ім'я, пошту й фото зберігає Firebase Auth, а навчальний заклад, групу
-/// й дату зміни пароля — [ProfileDetailsRepository]. Сесія зберігається
+/// Ім'я, пошту й фото зберігає Firebase Auth і дублює документ профілю
+/// `users/{uid}` у Firestore ([ProfileRepository]), де також лежать
+/// навчальний заклад, група й дата зміни пароля. Сесія зберігається
 /// в Keychain і відновлюється під час запуску ([restoreSession]).
 /// Вхід через Google виконує пакет google_sign_in, а Firebase отримує
 /// його ID-токен як [AuthCredential]. Неочікувані помилки, які екран
@@ -23,15 +25,15 @@ class FirebaseAuthRepository extends AuthRepository {
   FirebaseAuthRepository({
     FirebaseAuth? auth,
     GoogleSignIn? google,
-    ProfileDetailsRepository? details,
+    ProfileRepository? profiles,
     this._errors,
   }) : _auth = auth ?? FirebaseAuth.instance,
        _google = google ?? GoogleSignIn.instance,
-       _details = details ?? InMemoryProfileDetailsRepository();
+       _profiles = profiles ?? FirestoreProfileRepository(errors: _errors);
 
   final FirebaseAuth _auth;
   final GoogleSignIn _google;
-  final ProfileDetailsRepository _details;
+  final ProfileRepository _profiles;
   final ErrorReporter? _errors;
   Future<void>? _googleInitialization;
   StreamSubscription<User?>? _subscription;
@@ -61,10 +63,7 @@ class FirebaseAuthRepository extends AuthRepository {
       );
       final user = credential.user!;
       await user.updateDisplayName(name);
-      await _details.save(
-        user.uid,
-        ProfileDetails(passwordChangedAt: DateTime.now()),
-      );
+      await _profiles.savePasswordChangedAt(user.uid, DateTime.now());
     });
     await _publish(_auth.currentUser);
   }
@@ -100,11 +99,7 @@ class FirebaseAuthRepository extends AuthRepository {
         EmailAuthProvider.credential(email: user.email!, password: password),
       ),
     );
-    final details = await _details.fetch(user.uid);
-    await _details.save(
-      user.uid,
-      details.copyWith(passwordChangedAt: DateTime.now()),
-    );
+    await _profiles.savePasswordChangedAt(user.uid, DateTime.now());
     await _publish(_auth.currentUser);
   }
 
@@ -149,12 +144,7 @@ class FirebaseAuthRepository extends AuthRepository {
       invalidCredentials: AuthError.wrongPassword,
     );
     await _run(() => user.updatePassword(newPassword));
-
-    final details = await _details.fetch(user.uid);
-    await _details.save(
-      user.uid,
-      details.copyWith(passwordChangedAt: DateTime.now()),
-    );
+    await _profiles.savePasswordChangedAt(user.uid, DateTime.now());
     await _publish(_auth.currentUser);
   }
 
@@ -168,10 +158,10 @@ class FirebaseAuthRepository extends AuthRepository {
     if (name != user.displayName) {
       await _run(() => user.updateDisplayName(name));
     }
-    final details = await _details.fetch(user.uid);
-    await _details.save(
+    await _profiles.saveStudyInfo(
       user.uid,
-      details.copyWith(institution: institution, group: group),
+      institution: institution,
+      group: group,
     );
     await _publish(_auth.currentUser);
   }
@@ -245,16 +235,16 @@ class FirebaseAuthRepository extends AuthRepository {
     if (user == null) {
       _currentUser = null;
     } else {
-      final details = await _details.fetch(user.uid);
+      final details = await _syncProfile(user);
       _currentUser = UserProfile(
         id: user.uid,
         name: user.displayName ?? '',
         email: user.email ?? '',
         photoUrl: user.photoURL,
-        institution: details.institution,
-        group: details.group,
+        institution: details?.institution ?? '',
+        group: details?.group ?? '',
         passwordChangedAt:
-            details.passwordChangedAt ?? user.metadata.creationTime,
+            details?.passwordChangedAt ?? user.metadata.creationTime,
         signInMethods: {
           for (final info in user.providerData)
             ?switch (info.providerId) {
@@ -266,6 +256,29 @@ class FirebaseAuthRepository extends AuthRepository {
       );
     }
     notifyListeners();
+  }
+
+  /// Читає документ профілю і, якщо його ще немає (реєстрація, перший
+  /// вхід через Google) або дані облікового запису змінилися, записує їх.
+  Future<ProfileDetails?> _syncProfile(User user) async {
+    final details = await _profiles.fetch(user.uid);
+    final name = user.displayName ?? '';
+    final email = user.email ?? '';
+    if (details == null ||
+        details.name != name ||
+        details.email != email ||
+        details.avatarUrl != user.photoURL) {
+      await _profiles.saveAccount(
+        user.uid,
+        name: name,
+        email: email,
+        avatarUrl: user.photoURL,
+        createdAt: details?.createdAt == null
+            ? user.metadata.creationTime
+            : null,
+      );
+    }
+    return details;
   }
 
   User _requireUser() =>
