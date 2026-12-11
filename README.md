@@ -15,6 +15,7 @@
 | 3 | Базова структура застосунку та основні екрани без бізнес-логіки | ✅ |
 | 4 | Автентифікація та інтеграція з Firebase | ✅ |
 | 5 | Локальні дані та керування станом | ✅ |
+| 6 | Синхронізація з хмарою, файли й медіа | ✅ |
 
 ### ЛР3: екрани
 
@@ -36,8 +37,7 @@
   запису Google — додати пароль. Вхід через Apple з макета S1 замінено на
   Google, бо Sign in with Apple потребує платного Apple Developer Program.
 - **Фото профілю** (FR-06): вибір із готових HTTPS-зображень або власне
-  HTTPS-посилання з попереднім переглядом (`updatePhotoURL`). Завантаження
-  файлів у Storage — у ЛР6.
+  HTTPS-посилання з попереднім переглядом (`updatePhotoURL`).
 - **Форми** на `Form` + `GlobalKey<FormState>` + `TextFormField`: локальна
   валідація, помилки сервера біля полів, стан завантаження і блокування
   повторного надсилання.
@@ -70,14 +70,54 @@
   `SettingsController` і сервіси; екрани читають стан через `context.watch`,
   `context.read`, `Consumer`.
 
-**Заглушки до Cloud Firestore:** дані каталогу (hardcoded-дані з
-`MockCatalogRepository`, зміни зберігаються в пам'яті), навчальний заклад,
-група і дата зміни пароля (`InMemoryProfileDetailsRepository`). Відкриття
-посилань і вибір файлів (url_launcher, file_picker, Storage) — у ЛР6.
+### ЛР6: Cloud Firestore і хмарне сховище файлів
+
+- **Cloud Firestore** за моделлю даних ЛР2:
+
+  ```text
+  users/{uid}                   name, email, institution, group, avatarUrl,
+                                createdAt, passwordChangedAt
+  users/{uid}/disciplines/{id}  title, teacher, semester, color, icon,
+                                createdAt, updatedAt
+  users/{uid}/topics/{id}       disciplineId, title, description, order,
+                                createdAt, updatedAt
+  users/{uid}/materials/{id}    topicId, disciplineId, type, title, content,
+                                url, linkDescription, files[], tags[],
+                                isFavorite, createdAt, updatedAt, lastOpenedAt
+  files[]                       fileId, fileName, mimeType, sizeBytes,
+                                storagePath, url, uploadedAt
+  ```
+
+- **Правила** (`firestore.rules`): читати й змінювати дані може лише власник
+  (`request.auth.uid == userId`); записи перевіряються за схемою (довжина
+  назв, семестр, тип матеріалу, до 10 файлів). Публікація:
+  `firebase deploy --only firestore:rules`.
+- **Репозиторії**: `FirestoreCatalogRepository` (потік `watch` поєднує три
+  колекції в один знімок, каскадне видалення пакетною операцією) і
+  `FirestoreProfileRepository` (`users/{uid}`, записи з `merge`). Моделі
+  мають `fromMap`/`toMap`.
+- **Provider**: `CatalogController` підписується на каталог після входу й
+  делегує зміни репозиторію; помилки показує оболонка. Індикатор у бічній
+  панелі показує «Синхронізовано», «Синхронізація…» або «Офлайн» за
+  метаданими Firestore (офлайн-кеш, FR-23).
+- **Supabase Storage** замість Firebase Storage, який для нових bucket'ів
+  потребує тарифу Blaze. Bucket `study-materials` публічний, з обмеженням
+  25 МБ і типів файлів; політики дозволяють працювати лише з папкою `users/`
+  (`supabase/storage.sql`). Шляхи: `users/{uid}/materials/{materialId}/{fileId}.{ext}`
+  і `users/{uid}/avatar.{jpg|png}`.
+- **Файли матеріалів** (FR-19): `file_picker` → `AttachmentsController`
+  (ChangeNotifier форми): перевірка типу, розміру й кількості, завантаження,
+  видалення невикористаних файлів. «Відкрити» і «Зберегти на комп'ютер» —
+  через `url_launcher`.
+- **Фото профілю** (FR-06): файл JPG або PNG до 5 МБ завантажується в
+  сховище під час збереження.
+- **Демо-каталог**: «Налаштування» → «Діагностика» → «Заповнити
+  демо-каталог» записує дані з макетів ЛР2 у Firestore.
 
 ## Налаштування Firebase
 
-Проєкт уже налаштований (`firebase_options.dart`, `GoogleService-Info.plist`).
+Проєкт уже налаштований (`firebase_options.dart`, `GoogleService-Info.plist`,
+`supabase_options.dart`).
 Щоб підключити інший проєкт Firebase:
 
 1. Firebase Console: створити проєкт з Google Analytics; Authentication →
@@ -97,6 +137,10 @@
    Один раз зібрати проєкт у Xcode (⌘B), щоб створився сертифікат.
 4. У `macos/Runner/Info.plist` замінити URL-схему Google на
    `REVERSED_CLIENT_ID` з нового `GoogleService-Info.plist`.
+5. Firestore Database → Create database (Production mode), потім
+   `firebase deploy --only firestore:rules`.
+6. Supabase: створити проєкт, виконати `supabase/storage.sql` у SQL Editor,
+   записати Project URL і publishable key у `lib/supabase_options.dart`.
 
 ## Запуск
 
@@ -112,9 +156,11 @@ flutter analyze
 flutter test
 ```
 
-Тести не звертаються до Firebase: у `pumpApp` підставляються
-`MockAuthRepository`, `FakeAnalytics`, `FakeErrorReporter` і порожні
-`SharedPreferences`.
+Тести не звертаються до Firebase і Supabase: у `pumpApp` підставляються
+`MockAuthRepository`, `MockCatalogRepository`, сховище, вікно вибору файлів
+і відкриття посилань у пам'яті, `FakeAnalytics`, `FakeErrorReporter` і
+порожні `SharedPreferences`. Репозиторії Firestore перевіряються з
+`fake_cloud_firestore`.
 
 ### Перевірка Analytics і Crashlytics
 
@@ -137,6 +183,10 @@ open build/macos/Build/Products/Debug/study_materials_catalog.app --args -FIRDeb
   пошту, де вже є обліковий запис з непідтвердженим паролем, прибирає вхід за
   паролем. Тому Google краще прив'язувати в профілі.
 - Firebase Analytics для macOS має статус beta.
+- Вікно вибору файлів у пісочниці потребує entitlement
+  `com.apple.security.files.user-selected.read-only`.
+- Supabase Storage приймає лише латинські символи в шляхах, тому файл у
+  сховищі названо за його id, а оригінальна назва зберігається у Firestore.
 
 ## Структура `lib/`
 
@@ -145,24 +195,25 @@ lib/
 ├── main.dart              точка входу: Firebase, Crashlytics, сесія, сервіси
 ├── app.dart               MultiProvider, MaterialApp, тема, перший екран
 ├── firebase_options.dart  конфігурація Firebase (FlutterFire CLI)
+├── supabase_options.dart  проєкт Supabase і bucket для файлів
 ├── core/
 │   ├── constants/         відступи, рядки інтерфейсу, готові аватари
 │   ├── theme/             тема Material 3 та акцентні кольори
-│   ├── utils/             валідатори, форматування дат, відмінки й множина
+│   ├── utils/             валідатори, дати, відмінки, типи файлів
 │   └── widgets/           перевикористовувані віджети
 ├── data/
-│   ├── models/            профіль, дисципліна, тема, матеріал
-│   ├── mock/              hardcoded-дані з макетів ЛР2
-│   ├── repositories/      AuthRepository (Firebase і заглушка), каталог,
-│   │                      додаткові дані профілю, налаштування
-│   └── services/          Analytics і Crashlytics
+│   ├── models/            профіль, дисципліна, тема, матеріал (fromMap/toMap)
+│   ├── mock/              демо-дані з макетів ЛР2
+│   ├── repositories/      автентифікація, каталог і профіль у Firestore,
+│   │                      сховище файлів (Supabase), налаштування
+│   └── services/          Analytics, Crashlytics, вибір файлів, посилання
 └── features/
     ├── auth/              вхід, реєстрація, відновлення пароля
     ├── shell/             оболонка, стан каталогу, навігатор розділу
     ├── home/              головний екран
     ├── disciplines/       дисципліни, теми, матеріали теми
-    ├── materials/         перегляд і форма матеріалу
+    ├── materials/         перегляд і форма матеріалу, файли у сховищі
     ├── search/            пошук і фільтри
     ├── profile/           профіль, пароль, фото, способи входу
-    └── settings/          тема, мова, діагностика Crashlytics
+    └── settings/          тема, мова, діагностика, демо-каталог
 ```
