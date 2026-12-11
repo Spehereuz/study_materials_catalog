@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -13,14 +15,20 @@ import '../../core/widgets/page_header.dart';
 import '../../core/widgets/section_card.dart';
 import '../../core/widgets/study_material_tile.dart';
 import '../../data/models/study_material.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/file_storage_repository.dart';
+import '../../data/services/error_reporter.dart';
+import '../../data/services/file_picker_service.dart';
 import '../shell/catalog_controller.dart';
+import 'attachments_controller.dart';
 import 'material_detail_screen.dart';
 
 /// Вибір користувача в діалозі незбережених змін.
 enum _UnsavedChoice { save, discard, cancel }
 
 /// Створення та редагування матеріалу S8 (FR-17, FR-19): тип, заголовок,
-/// дисципліна й тема, вміст відповідно до типу і теги.
+/// дисципліна й тема, вміст відповідно до типу і теги. Файли
+/// завантажуються у хмарне сховище через [AttachmentsController].
 class MaterialFormScreen extends StatefulWidget {
   /// Редагування [material] або створення нового матеріалу, за потреби
   /// одразу в темі [topicId].
@@ -34,13 +42,6 @@ class MaterialFormScreen extends StatefulWidget {
 }
 
 class _MaterialFormScreenState extends State<MaterialFormScreen> {
-  /// Демонстраційні файли замість системного вікна вибору (ЛР6).
-  static const _demoFiles = [
-    Attachment(name: 'Конспект лекції.pdf', sizeBytes: 734003),
-    Attachment(name: 'Схема.png', sizeBytes: 215040),
-    Attachment(name: 'Приклади.zip', sizeBytes: 1572864),
-  ];
-
   final _formKey = GlobalKey<FormState>();
   late final StudyMaterial? _initial = widget.material;
   late StudyMaterialType _type = _initial?.type ?? StudyMaterialType.note;
@@ -55,7 +56,8 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
   late final _tagsController = TextEditingController(
     text: _initial?.tags.join(', '),
   );
-  late List<Attachment> _files = [...?_initial?.files];
+  late final String _materialId;
+  late final AttachmentsController _attachments;
   String? _disciplineId;
   String? _topicId;
   String? _filesError;
@@ -67,7 +69,19 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
   @override
   void initState() {
     super.initState();
-    final snapshot = context.read<CatalogController>().snapshot;
+    final catalog = context.read<CatalogController>();
+    final snapshot = catalog.snapshot;
+    // Id нового матеріалу потрібен ще до збереження: він входить
+    // у шлях файлів у сховищі.
+    _materialId = _initial?.id ?? catalog.newId('m');
+    _attachments = AttachmentsController(
+      storage: context.read<FileStorageRepository>(),
+      picker: context.read<FilePickerService>(),
+      userId: context.read<AuthRepository>().currentUser!.id,
+      materialId: _materialId,
+      initial: _initial?.files ?? const [],
+      errors: context.read<ErrorReporter>(),
+    );
     final topic = snapshot.topic(_initial?.topicId ?? widget.topicId ?? '');
     _topicId = topic?.id;
     _disciplineId = topic?.disciplineId ?? snapshot.disciplines.firstOrNull?.id;
@@ -80,6 +94,9 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
     _urlController.dispose();
     _descriptionController.dispose();
     _tagsController.dispose();
+    // Файли, завантажені у формі без збереження, видаляються зі сховища.
+    unawaited(_attachments.discard());
+    _attachments.dispose();
     super.dispose();
   }
 
@@ -96,21 +113,31 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
     return null;
   }
 
-  void _addFile() {
-    if (_files.length >= StudyMaterial.maxFiles) return;
+  Future<void> _addFiles() async {
+    if (!_attachments.canAddMore) return;
+    final picked = await _attachments.pickAndUpload();
+    if (!picked || !mounted) return;
     setState(() {
-      _files = [..._files, _demoFiles[_files.length % _demoFiles.length]];
       _filesError = null;
       _isDirty = true;
     });
-    showAppSnackBar(context, AppStrings.fileStubHint);
+  }
+
+  void _removeFile(Attachment file) {
+    _attachments.remove(file);
+    setState(() => _isDirty = true);
   }
 
   /// Перевіряє форму і зберігає матеріал. Повертає його id або `null`,
   /// якщо форма містить помилки.
   String? _save() {
+    final isFile = _type == StudyMaterialType.file;
+    if (isFile && _attachments.isUploading) {
+      showAppSnackBar(context, AppStrings.waitForUploads);
+      return null;
+    }
     final isValid = _formKey.currentState!.validate();
-    final filesError = _type == StudyMaterialType.file && _files.isEmpty
+    final filesError = isFile && _attachments.files.isEmpty
         ? AppStrings.filesRequired
         : null;
     setState(() {
@@ -122,7 +149,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
     final catalog = context.read<CatalogController>();
     final now = DateTime.now();
     final material = StudyMaterial(
-      id: _initial?.id ?? catalog.newId('m'),
+      id: _materialId,
       disciplineId: _disciplineId!,
       topicId: _topicId!,
       type: _type,
@@ -132,7 +159,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
       linkDescription: _type == StudyMaterialType.link
           ? _descriptionController.text.trim()
           : '',
-      files: _type == StudyMaterialType.file ? _files : const [],
+      files: isFile ? _attachments.files : const [],
       tags: [
         for (final tag in _tagsController.text.split(','))
           if (tag.trim().isNotEmpty) tag.trim(),
@@ -143,6 +170,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
       isFavorite: _initial?.isFavorite ?? false,
     );
     catalog.saveMaterial(material);
+    unawaited(_attachments.commit(keepFiles: isFile));
     _isDirty = false;
     return material.id;
   }
@@ -383,49 +411,102 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
           ),
         ];
       case StudyMaterialType.file:
-        final theme = Theme.of(context);
         return [
-          SectionCard(
-            title: AppStrings.filesLabel,
-            trailing: AppButton(
-              label: AppStrings.addFiles,
-              icon: Icons.upload_file,
-              variant: AppButtonVariant.secondary,
-              onPressed: _files.length >= StudyMaterial.maxFiles
-                  ? null
-                  : _addFile,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, file) in _files.indexed)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.insert_drive_file_outlined),
-                    title: Text(file.name),
-                    subtitle: Text(
-                      '${file.extension} · ${formatFileSize(file.sizeBytes)}',
-                    ),
-                    trailing: IconButton(
-                      tooltip: AppStrings.removeFile,
-                      onPressed: () => setState(() {
-                        _files = [..._files]..removeAt(index);
-                        _isDirty = true;
-                      }),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ),
-                if (_filesError != null)
-                  Text(
-                    _filesError!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-              ],
+          ChangeNotifierProvider<AttachmentsController>.value(
+            value: _attachments,
+            child: _AttachmentsCard(
+              error: _filesError,
+              onAdd: _addFiles,
+              onRemove: _removeFile,
             ),
           ),
         ];
     }
+  }
+}
+
+/// Файли матеріалу у формі: збережені, ті, що завантажуються,
+/// і повідомлення про відхилені файли.
+class _AttachmentsCard extends StatelessWidget {
+  const _AttachmentsCard({
+    required this.error,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  /// Помилка перевірки форми: файлів немає.
+  final String? error;
+  final VoidCallback onAdd;
+  final ValueChanged<Attachment> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final attachments = context.watch<AttachmentsController>();
+    final theme = Theme.of(context);
+    final errorStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.error,
+    );
+
+    return SectionCard(
+      title: AppStrings.filesLabel,
+      trailing: AppButton(
+        label: AppStrings.addFiles,
+        icon: Icons.upload_file,
+        variant: AppButtonVariant.secondary,
+        onPressed: attachments.canAddMore ? onAdd : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            AppStrings.allowedFileTypes,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          for (final file in attachments.files)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                file.isUploaded
+                    ? Icons.cloud_done_outlined
+                    : Icons.insert_drive_file_outlined,
+              ),
+              title: Text(file.name),
+              subtitle: Text(
+                '${file.extension} · ${formatFileSize(file.sizeBytes)}',
+              ),
+              trailing: IconButton(
+                tooltip: AppStrings.removeFile,
+                onPressed: () => onRemove(file),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          for (final upload in attachments.uploads)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              title: Text(upload.name),
+              subtitle: Text(
+                '${formatFileSize(upload.sizeBytes)} · '
+                '${AppStrings.fileUploading}',
+              ),
+            ),
+          if (attachments.message != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.small),
+              child: Text(attachments.message!, style: errorStyle),
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.small),
+              child: Text(error!, style: errorStyle),
+            ),
+        ],
+      ),
+    );
   }
 }

@@ -1,15 +1,20 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase/supabase.dart';
 
 import 'app.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/file_storage_repository.dart';
 import 'data/repositories/firestore_catalog_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/services/analytics_service.dart';
 import 'data/services/error_reporter.dart';
+import 'data/services/file_picker_service.dart';
+import 'data/services/link_opener.dart';
 import 'features/settings/settings_controller.dart';
 import 'firebase_options.dart';
+import 'supabase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,11 +44,24 @@ Future<void> main() async {
     SharedPreferencesSettingsRepository(await SharedPreferences.getInstance()),
   );
 
+  // Файли зберігаються в Supabase Storage: Firebase Storage для нових
+  // проєктів потребує тарифу Blaze. Клієнт використовує лише Storage.
+  final supabase = SupabaseClient(
+    SupabaseOptions.url,
+    SupabaseOptions.publishableKey,
+  );
+
   runApp(
     StudyMaterialsApp(
       auth: auth,
       // Дисципліни, теми й матеріали зберігаються в Cloud Firestore.
       catalog: FirestoreCatalogRepository(),
+      storage: SupabaseFileStorageRepository(
+        supabase.storage,
+        SupabaseOptions.bucket,
+      ),
+      filePicker: SystemFilePickerService(),
+      links: UrlLauncherLinkOpener(),
       analytics: analytics,
       errors: errors,
       settings: settings,

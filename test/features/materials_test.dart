@@ -8,11 +8,23 @@ import 'package:study_materials_catalog/features/disciplines/materials_screen.da
 import 'package:study_materials_catalog/features/materials/material_detail_screen.dart';
 import 'package:study_materials_catalog/features/materials/material_form_screen.dart';
 
+import '../helpers/fake_storage.dart';
 import '../helpers/pump_app.dart';
 
 /// Відкриває тему «Основи Flutter» дисципліни «Кросплатформне програмування».
-Future<void> _openFlutterBasics(WidgetTester tester) async {
-  await pumpApp(tester, user: MockData.demoUser);
+Future<void> _openFlutterBasics(
+  WidgetTester tester, {
+  FakeFileStorage? storage,
+  FakeFilePicker? filePicker,
+  FakeLinkOpener? links,
+}) async {
+  await pumpApp(
+    tester,
+    user: MockData.demoUser,
+    storage: storage,
+    filePicker: filePicker,
+    links: links,
+  );
   await tester.tap(find.text(AppStrings.navDisciplines).first);
   await tester.pumpAndSettle();
   await tester.tap(
@@ -94,8 +106,16 @@ void main() {
     expect(find.text('Чернетка'), findsNothing);
   });
 
-  testWidgets('file material needs at least one file', (tester) async {
-    await _openFlutterBasics(tester);
+  testWidgets('files are uploaded, opened, saved and deleted', (tester) async {
+    final storage = FakeFileStorage();
+    final picker = FakeFilePicker();
+    final links = FakeLinkOpener();
+    await _openFlutterBasics(
+      tester,
+      storage: storage,
+      filePicker: picker,
+      links: links,
+    );
     await tester.tap(find.text(AppStrings.newMaterial));
     await tester.pumpAndSettle();
 
@@ -109,11 +129,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.filesRequired), findsOneWidget);
 
+    picker.next = [
+      FakeFilePicker.file('Лекція 5.pdf', sizeBytes: 734003),
+      FakeFilePicker.file('Відео.mp4'),
+      FakeFilePicker.file('Великий архів.zip', sizeBytes: 30 * 1024 * 1024),
+    ];
     await tester.tap(find.text(AppStrings.addFiles));
     await tester.pumpAndSettle();
+    expect(picker.lastExtensions, contains('pdf'));
+    expect(find.text('Лекція 5.pdf'), findsOneWidget);
+    expect(
+      find.textContaining(AppStrings.fileTypeNotSupported('Відео.mp4')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(AppStrings.fileTooLarge('Великий архів.zip', 25)),
+      findsOneWidget,
+    );
+    final path = storage.files.keys.single;
+    expect(path, startsWith('users/${MockData.demoUserId}/materials/m-'));
+    expect(path, endsWith('.pdf'));
+    expect(storage.files[path], 'application/pdf');
+
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
-    expect(find.text('Конспект лекції.pdf'), findsOneWidget);
+    expect(find.byType(MaterialDetailScreen), findsOneWidget);
+    expect(find.text('Лекція 5.pdf'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.openFile));
+    await tester.tap(find.byTooltip(AppStrings.saveFile));
+    await tester.pumpAndSettle();
+    expect(links.opened.first.toString(), 'https://storage.test/$path');
+    expect(links.opened.last.queryParameters['download'], 'Лекція 5.pdf');
+
+    await tester.tap(find.byTooltip(AppStrings.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.delete));
+    await tester.pumpAndSettle();
+    expect(storage.deleted, [path]);
+    expect(storage.files, isEmpty);
   });
 
   testWidgets('material is deleted after confirmation', (tester) async {

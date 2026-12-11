@@ -11,6 +11,7 @@ import 'package:study_materials_catalog/features/settings/settings_controller.da
 
 import 'fake_analytics.dart';
 import 'fake_error_reporter.dart';
+import 'fake_storage.dart';
 
 /// Запускає застосунок із заглушками без затримок у вікні [size].
 /// Якщо задано [user], сесія вже активна і відкривається головне вікно.
@@ -21,6 +22,9 @@ Future<MockAuthRepository> pumpApp(
   FakeAnalytics? analytics,
   FakeErrorReporter? errors,
   MockCatalogRepository? catalog,
+  FakeFileStorage? storage,
+  FakeFilePicker? filePicker,
+  FakeLinkOpener? links,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -33,6 +37,9 @@ Future<MockAuthRepository> pumpApp(
     StudyMaterialsApp(
       auth: auth,
       catalog: catalog ?? MockCatalogRepository(latency: Duration.zero),
+      storage: storage ?? FakeFileStorage(),
+      filePicker: filePicker ?? FakeFilePicker(),
+      links: links ?? FakeLinkOpener(),
       analytics: analytics ?? FakeAnalytics(),
       errors: errors ?? FakeErrorReporter(),
       settings: SettingsController(SharedPreferencesSettingsRepository(prefs)),

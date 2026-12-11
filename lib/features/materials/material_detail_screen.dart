@@ -15,6 +15,7 @@ import '../../core/widgets/section_card.dart';
 import '../../core/widgets/study_material_tile.dart';
 import '../../core/widgets/tinted_icon.dart';
 import '../../data/models/study_material.dart';
+import '../../data/services/link_opener.dart';
 import '../shell/catalog_controller.dart';
 import 'material_form_screen.dart';
 import 'widgets/markdown_text.dart';
@@ -64,8 +65,30 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     catalog.deleteMaterial(material.id);
   }
 
-  void _notAvailable() =>
-      showAppSnackBar(context, AppStrings.featureInProgress);
+  Future<void> _open(Uri uri) async {
+    final opened = await context.read<LinkOpener>().open(uri);
+    if (!opened && mounted) {
+      showAppSnackBar(context, AppStrings.openLinkFailed);
+    }
+  }
+
+  /// Відкриває файл зі сховища в застосунку за замовчуванням, а для
+  /// збереження ([download]) просить сервер віддати його як вкладення
+  /// з оригінальною назвою, і браузер зберігає файл у «Завантаження».
+  void _openFile(Attachment file, {bool download = false}) {
+    if (!file.isUploaded) {
+      showAppSnackBar(context, AppStrings.demoFileUnavailable);
+      return;
+    }
+    final uri = Uri.parse(file.url);
+    _open(
+      download
+          ? uri.replace(
+              queryParameters: {...uri.queryParameters, 'download': file.name},
+            )
+          : uri,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -165,11 +188,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       ),
                       StudyMaterialType.link => _LinkContent(
                         material: material,
-                        onOpen: _notAvailable,
+                        onOpen: () => _open(Uri.parse(material.url)),
                       ),
                       StudyMaterialType.file => _FilesContent(
                         files: material.files,
-                        onAction: _notAvailable,
+                        onOpen: _openFile,
+                        onDownload: (file) => _openFile(file, download: true),
                       ),
                     },
                   ],
@@ -222,10 +246,15 @@ class _LinkContent extends StatelessWidget {
 
 /// Список файлів матеріалу з назвою, типом і розміром (FR-16).
 class _FilesContent extends StatelessWidget {
-  const _FilesContent({required this.files, required this.onAction});
+  const _FilesContent({
+    required this.files,
+    required this.onOpen,
+    required this.onDownload,
+  });
 
   final List<Attachment> files;
-  final VoidCallback onAction;
+  final ValueChanged<Attachment> onOpen;
+  final ValueChanged<Attachment> onDownload;
 
   @override
   Widget build(BuildContext context) {
@@ -246,12 +275,12 @@ class _FilesContent extends StatelessWidget {
                 children: [
                   IconButton(
                     tooltip: AppStrings.openFile,
-                    onPressed: onAction,
+                    onPressed: () => onOpen(file),
                     icon: const Icon(Icons.open_in_new),
                   ),
                   IconButton(
                     tooltip: AppStrings.saveFile,
-                    onPressed: onAction,
+                    onPressed: () => onDownload(file),
                     icon: const Icon(Icons.download_outlined),
                   ),
                 ],

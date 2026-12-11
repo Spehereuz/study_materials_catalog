@@ -8,6 +8,7 @@ import '../../data/models/discipline.dart';
 import '../../data/models/study_material.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/file_storage_repository.dart';
 import '../../data/services/error_reporter.dart';
 
 /// Стан каталогу: завантаження, створення, редагування й видалення
@@ -18,14 +19,17 @@ import '../../data/services/error_reporter.dart';
 /// записуються в репозиторій (Cloud Firestore). Новий знімок приходить
 /// з потоку одразу після запису, ще до відповіді сервера, тож екрани
 /// не чекають мережі. Якщо запис не вдався, [error] містить повідомлення.
+/// Під час видалення матеріалів їхні файли видаляються і зі сховища.
 class CatalogController extends ChangeNotifier {
   CatalogController(
     this._repository, {
+    this._storage,
     this._errors,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final CatalogRepository _repository;
+  final FileStorageRepository? _storage;
   final ErrorReporter? _errors;
   final DateTime Function() _clock;
   StreamSubscription<CatalogSnapshot>? _subscription;
@@ -101,6 +105,9 @@ class CatalogController extends ChangeNotifier {
   Future<void> deleteDiscipline(String disciplineId) => _write(
     (userId) => _repository.deleteDiscipline(userId, disciplineId),
     failure: CatalogFailure.delete,
+    files: _filesOf(
+      _snapshot.materials.where((m) => m.disciplineId == disciplineId),
+    ),
   );
 
   // ---------- Теми (FR-12–FR-14) ----------
@@ -132,6 +139,7 @@ class CatalogController extends ChangeNotifier {
   Future<void> deleteTopic(String topicId) => _write(
     (userId) => _repository.deleteTopic(userId, topicId),
     failure: CatalogFailure.delete,
+    files: _filesOf(_snapshot.materialsOfTopic(topicId)),
   );
 
   // ---------- Матеріали (FR-15–FR-20) ----------
@@ -142,6 +150,7 @@ class CatalogController extends ChangeNotifier {
   Future<void> deleteMaterial(String materialId) => _write(
     (userId) => _repository.deleteMaterial(userId, materialId),
     failure: CatalogFailure.delete,
+    files: _filesOf([?_snapshot.material(materialId)]),
   );
 
   /// Позначає матеріал відкритим, щоб він з'явився в «Нещодавніх» (FR-08).
@@ -162,11 +171,20 @@ class CatalogController extends ChangeNotifier {
     (userId) => _repository.importCatalog(userId, MockData.catalog(_clock())),
   );
 
+  /// Шляхи у сховищі файлів [materials] (у демо-файлів шляху немає).
+  static List<String> _filesOf(Iterable<StudyMaterial> materials) => [
+    for (final material in materials)
+      for (final file in material.files)
+        if (file.storagePath.isNotEmpty) file.storagePath,
+  ];
+
   /// Виконує запис для поточного користувача. Помилка не передається
   /// далі, а зберігається в [error], щоб екран показав повідомлення.
+  /// Після успішного видалення документів видаляються їхні [files].
   Future<void> _write(
     Future<void> Function(String userId) write, {
     CatalogFailure failure = CatalogFailure.save,
+    List<String> files = const [],
   }) async {
     final userId = _userId;
     if (userId == null) return;
@@ -174,6 +192,15 @@ class CatalogController extends ChangeNotifier {
       await write(userId);
     } catch (error, stack) {
       _fail(failure, error, stack);
+      return;
+    }
+    final storage = _storage;
+    if (storage == null || files.isEmpty) return;
+    try {
+      await storage.delete(files);
+    } catch (error, stack) {
+      // Документи вже видалено; файл без документа лише займає місце.
+      await _errors?.recordError(error, stack, reason: 'Storage: delete');
     }
   }
 

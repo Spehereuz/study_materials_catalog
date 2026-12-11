@@ -116,8 +116,6 @@ abstract final class AppStrings {
       'Створіть першу дисципліну, щоб додавати до неї конспекти, '
       'посилання й файли.';
   static const createFirstDiscipline = 'Створити дисципліну';
-  static const featureInProgress =
-      "Ця функція з'явиться в наступній версії застосунку";
 
   static String greeting(String firstName) =>
       'Вітаємо, ${UkGrammar.vocative(firstName)}!';
@@ -260,9 +258,25 @@ abstract final class AppStrings {
   static const unsavedChangesMessage =
       'У формі є незбережені зміни. Якщо не зберегти їх, вони будуть втрачені.';
   static const dontSave = 'Не зберігати';
-  static const fileStubHint =
-      'Системне вікно вибору файлів і Firebase Storage з’являться в ЛР6, '
-      'тому додається демонстраційний файл';
+  static const fileUploading = 'Завантаження у сховище…';
+  static const waitForUploads = 'Зачекайте, доки файли завантажаться';
+  static const demoFileUnavailable =
+      'Це демонстраційний файл: його немає у сховищі';
+  static const openLinkFailed = 'Не вдалося відкрити посилання';
+  static const allowedFileTypes =
+      'PDF, DOCX, PPTX, XLSX, TXT, PNG, JPG, ZIP · до 25 МБ · до 10 файлів';
+
+  static String fileTypeNotSupported(String name) =>
+      'Файл «$name» має непідтримуваний формат';
+
+  static String fileTooLarge(String name, int maxMb) =>
+      'Файл «$name» більший за $maxMb МБ';
+
+  static String tooManyFiles(int max) =>
+      'До матеріалу можна додати не більше $max файлів';
+
+  static String uploadFailed(String name) =>
+      'Не вдалося завантажити «$name». Перевірте з’єднання і спробуйте ще раз';
 
   static String createdUpdated(String created, String updated) =>
       'Створено $created · Змінено $updated';

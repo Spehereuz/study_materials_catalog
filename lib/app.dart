@@ -5,8 +5,11 @@ import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/catalog_repository.dart';
+import 'data/repositories/file_storage_repository.dart';
 import 'data/services/analytics_service.dart';
 import 'data/services/error_reporter.dart';
+import 'data/services/file_picker_service.dart';
+import 'data/services/link_opener.dart';
 import 'features/auth/login_screen.dart';
 import 'features/settings/settings_controller.dart';
 import 'features/shell/app_shell.dart';
@@ -20,6 +23,9 @@ class StudyMaterialsApp extends StatelessWidget {
     super.key,
     required this.auth,
     required this.catalog,
+    required this.storage,
+    required this.filePicker,
+    required this.links,
     required this.analytics,
     required this.errors,
     required this.settings,
@@ -27,6 +33,9 @@ class StudyMaterialsApp extends StatelessWidget {
 
   final AuthRepository auth;
   final CatalogRepository catalog;
+  final FileStorageRepository storage;
+  final FilePickerService filePicker;
+  final LinkOpener links;
   final AnalyticsService analytics;
   final ErrorReporter errors;
   final SettingsController settings;
@@ -38,6 +47,10 @@ class StudyMaterialsApp extends StatelessWidget {
         // Стан автентифікації: вхід, реєстрація, профіль користувача.
         ChangeNotifierProvider<AuthRepository>.value(value: auth),
         Provider<CatalogRepository>.value(value: catalog),
+        // Файли матеріалів і фото профілю у хмарному сховищі (FR-06, FR-19).
+        Provider<FileStorageRepository>.value(value: storage),
+        Provider<FilePickerService>.value(value: filePicker),
+        Provider<LinkOpener>.value(value: links),
         Provider<AnalyticsService>.value(value: analytics),
         Provider<ErrorReporter>.value(value: errors),
         // Тема й мова, збережені в SharedPreferences (FR-22).
@@ -47,6 +60,7 @@ class StudyMaterialsApp extends StatelessWidget {
         ChangeNotifierProxyProvider<AuthRepository, CatalogController>(
           create: (context) => CatalogController(
             context.read<CatalogRepository>(),
+            storage: context.read<FileStorageRepository>(),
             errors: context.read<ErrorReporter>(),
           ),
           update: (_, auth, controller) =>
