@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Правила доступу Cloud Firestore для «Каталогу навчальних матеріалів».
+// Усі дані користувача лежать у users/{userId} і його підколекціях,
+// тому читати й змінювати їх може лише власник облікового запису.
+// Під час створення й оновлення документів перевіряється їхня структура.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Непорожній рядок довжиною не більше [maxLength] символів.
+    function isTitle(value, maxLength) {
+      return value is string
+        && value.trim().size() > 0
+        && value.size() <= maxLength;
+    }
+
+    function isProfile(data) {
+      return data.keys().hasOnly([
+          'name', 'email', 'institution', 'group', 'avatarUrl',
+          'createdAt', 'passwordChangedAt'])
+        && (!('institution' in data) || data.institution is string)
+        && (!('group' in data) || data.group is string);
+    }
+
+    function isDiscipline(data) {
+      return data.keys().hasAll([
+          'title', 'teacher', 'semester', 'color', 'icon',
+          'createdAt', 'updatedAt'])
+        && isTitle(data.title, 100)
+        && data.teacher is string
+        && data.semester is int
+        && data.semester >= 1 && data.semester <= 8
+        && data.color is string
+        && data.icon is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isTopic(data) {
+      return data.keys().hasAll([
+          'disciplineId', 'title', 'order', 'createdAt', 'updatedAt'])
+        && data.disciplineId is string
+        && isTitle(data.title, 150)
+        && data.order is int
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isMaterial(data) {
+      return data.keys().hasAll([
+          'topicId', 'disciplineId', 'type', 'title', 'files', 'tags',
+          'isFavorite', 'createdAt', 'updatedAt'])
+        && data.topicId is string
+        && data.disciplineId is string
+        && data.type in ['note', 'link', 'file']
+        && isTitle(data.title, 200)
+        && data.files is list
+        && data.files.size() <= 10
+        && data.tags is list
+        && data.isFavorite is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && isProfile(request.resource.data);
+
+      match /disciplines/{disciplineId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isDiscipline(request.resource.data);
+      }
+
+      match /topics/{topicId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isTopic(request.resource.data);
+      }
+
+      match /materials/{materialId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isMaterial(request.resource.data);
+      }
+    }
+  }
+}
