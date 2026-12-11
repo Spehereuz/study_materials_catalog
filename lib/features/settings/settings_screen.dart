@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
@@ -28,8 +29,8 @@ class DiagnosticsTestException implements Exception {
 
 /// Налаштування S12 (FR-22): тема оформлення і мова інтерфейсу, які
 /// застосовуються одразу і зберігаються на пристрої, а також
-/// «Діагностика» для перевірки звітів Crashlytics і заповнення
-/// каталогу демонстраційними даними.
+/// «Діагностика» (лише в dev) для перевірки звітів Crashlytics і
+/// заповнення каталогу демонстраційними даними.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -149,50 +150,53 @@ class SettingsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.large),
-                    SectionCard(
-                      title: AppStrings.diagnostics,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppStrings.diagnosticsHint,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.medium),
-                          Wrap(
-                            spacing: AppSpacing.small,
-                            runSpacing: AppSpacing.small,
-                            children: [
-                              AppButton(
-                                label: AppStrings.sendTestError,
-                                icon: Icons.bug_report_outlined,
-                                variant: AppButtonVariant.secondary,
-                                onPressed: () => _sendTestError(context),
-                              ),
-                              AppButton(
-                                label: AppStrings.causeTestCrash,
-                                icon: Icons.warning_amber_outlined,
-                                variant: AppButtonVariant.danger,
-                                onPressed: _causeTestCrash,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.large),
-                          Text(
-                            AppStrings.demoCatalogHint,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.medium),
-                          AppButton(
-                            label: AppStrings.importDemoCatalog,
-                            icon: Icons.dataset_outlined,
-                            variant: AppButtonVariant.secondary,
-                            onPressed: () => _importDemoCatalog(context),
-                          ),
-                        ],
+                    // Тестові помилки й демо-дані потрібні лише під час розробки.
+                    if (context.read<AppConfig>().isDev) ...[
+                      const SizedBox(height: AppSpacing.large),
+                      SectionCard(
+                        title: AppStrings.diagnostics,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              AppStrings.diagnosticsHint,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.medium),
+                            Wrap(
+                              spacing: AppSpacing.small,
+                              runSpacing: AppSpacing.small,
+                              children: [
+                                AppButton(
+                                  label: AppStrings.sendTestError,
+                                  icon: Icons.bug_report_outlined,
+                                  variant: AppButtonVariant.secondary,
+                                  onPressed: () => _sendTestError(context),
+                                ),
+                                AppButton(
+                                  label: AppStrings.causeTestCrash,
+                                  icon: Icons.warning_amber_outlined,
+                                  variant: AppButtonVariant.danger,
+                                  onPressed: _causeTestCrash,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.large),
+                            Text(
+                              AppStrings.demoCatalogHint,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.medium),
+                            AppButton(
+                              label: AppStrings.importDemoCatalog,
+                              icon: Icons.dataset_outlined,
+                              variant: AppButtonVariant.secondary,
+                              onPressed: () => _importDemoCatalog(context),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

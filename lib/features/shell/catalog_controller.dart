@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/utils/app_log.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/discipline.dart';
@@ -66,6 +67,13 @@ class CatalogController extends ChangeNotifier {
         .watch(user.id)
         .listen(
           (snapshot) {
+            AppLog.d(
+              'catalog',
+              'snapshot: ${snapshot.disciplines.length} disciplines, '
+                  '${snapshot.topicCount} topics, '
+                  '${snapshot.materialCount} materials, '
+                  '${snapshot.syncStatus.name}',
+            );
             _snapshot = snapshot;
             _isLoading = false;
             _notify();
@@ -98,11 +106,14 @@ class CatalogController extends ChangeNotifier {
   }
 
   /// Створює нову дисципліну або змінює наявну з тим самим id.
-  Future<void> saveDiscipline(Discipline discipline) =>
-      _write((userId) => _repository.saveDiscipline(userId, discipline));
+  Future<void> saveDiscipline(Discipline discipline) => _write(
+    'saveDiscipline ${discipline.id}',
+    (userId) => _repository.saveDiscipline(userId, discipline),
+  );
 
   /// Видаляє дисципліну разом з її темами та матеріалами (FR-11).
   Future<void> deleteDiscipline(String disciplineId) => _write(
+    'deleteDiscipline $disciplineId',
     (userId) => _repository.deleteDiscipline(userId, disciplineId),
     failure: CatalogFailure.delete,
     files: _filesOf(
@@ -118,7 +129,10 @@ class CatalogController extends ChangeNotifier {
     final saved = exists
         ? topic
         : topic.copyWith(order: _snapshot.topicCountOf(topic.disciplineId) + 1);
-    return _write((userId) => _repository.saveTopic(userId, saved));
+    return _write(
+      'saveTopic ${saved.id}',
+      (userId) => _repository.saveTopic(userId, saved),
+    );
   }
 
   /// Змінює порядок тем після перетягування (FR-12). [newIndex] —
@@ -132,11 +146,15 @@ class CatalogController extends ChangeNotifier {
         if (topic.order != i + 1) topic.copyWith(order: i + 1),
     ];
     if (changed.isEmpty) return Future.value();
-    return _write((userId) => _repository.saveTopicOrder(userId, changed));
+    return _write(
+      'saveTopicOrder ${changed.length} topics',
+      (userId) => _repository.saveTopicOrder(userId, changed),
+    );
   }
 
   /// Видаляє тему разом з її матеріалами (FR-14).
   Future<void> deleteTopic(String topicId) => _write(
+    'deleteTopic $topicId',
     (userId) => _repository.deleteTopic(userId, topicId),
     failure: CatalogFailure.delete,
     files: _filesOf(_snapshot.materialsOfTopic(topicId)),
@@ -144,10 +162,13 @@ class CatalogController extends ChangeNotifier {
 
   // ---------- Матеріали (FR-15–FR-20) ----------
 
-  Future<void> saveMaterial(StudyMaterial material) =>
-      _write((userId) => _repository.saveMaterial(userId, material));
+  Future<void> saveMaterial(StudyMaterial material) => _write(
+    'saveMaterial ${material.id}',
+    (userId) => _repository.saveMaterial(userId, material),
+  );
 
   Future<void> deleteMaterial(String materialId) => _write(
+    'deleteMaterial $materialId',
     (userId) => _repository.deleteMaterial(userId, materialId),
     failure: CatalogFailure.delete,
     files: _filesOf([?_snapshot.material(materialId)]),
@@ -157,17 +178,20 @@ class CatalogController extends ChangeNotifier {
   Future<void> markOpened(String materialId) {
     if (_snapshot.material(materialId) == null) return Future.value();
     return _write(
+      'markOpened $materialId',
       (userId) => _repository.markOpened(userId, materialId, _clock()),
     );
   }
 
   /// Додає матеріал до обраного або прибирає з нього (FR-20).
   Future<void> setFavorite(String materialId, {required bool value}) => _write(
+    'setFavorite $materialId $value',
     (userId) => _repository.setFavorite(userId, materialId, value: value),
   );
 
   /// Записує в каталог користувача демонстраційні дані з макетів ЛР2.
   Future<void> importDemoCatalog() => _write(
+    'importDemoCatalog',
     (userId) => _repository.importCatalog(userId, MockData.catalog(_clock())),
   );
 
@@ -182,20 +206,25 @@ class CatalogController extends ChangeNotifier {
   /// далі, а зберігається в [error], щоб екран показав повідомлення.
   /// Після успішного видалення документів видаляються їхні [files].
   Future<void> _write(
+    String label,
     Future<void> Function(String userId) write, {
     CatalogFailure failure = CatalogFailure.save,
     List<String> files = const [],
   }) async {
     final userId = _userId;
     if (userId == null) return;
+    AppLog.d('catalog', label);
     try {
       await write(userId);
     } catch (error, stack) {
+      AppLog.d('catalog', '$label failed: $error');
       _fail(failure, error, stack);
       return;
     }
+    AppLog.d('catalog', '$label confirmed by the server');
     final storage = _storage;
     if (storage == null || files.isEmpty) return;
+    AppLog.d('storage', 'delete ${files.length} files');
     try {
       await storage.delete(files);
     } catch (error, stack) {

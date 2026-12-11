@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/app_logo.dart';
+import '../../../core/widgets/environment_badge.dart';
 import '../../../core/widgets/key_hint.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../data/models/discipline.dart';
 import '../../../data/models/user_profile.dart';
+
 import '../app_section.dart';
 import 'sync_indicator.dart';
 
@@ -57,6 +61,10 @@ class AppSidebar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (context.read<AppConfig>().isDev) ...[
+                  const SizedBox(width: AppSpacing.small),
+                  const EnvironmentBadge(),
+                ],
               ],
             ),
           ),

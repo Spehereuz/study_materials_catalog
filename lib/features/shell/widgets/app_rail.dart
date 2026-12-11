@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/widgets/app_logo.dart';
+import '../../../core/widgets/environment_badge.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../../data/models/user_profile.dart';
 import '../app_section.dart';
@@ -34,9 +37,17 @@ class AppRail extends StatelessWidget {
         selectedIndex: index == -1 ? null : index,
         onDestinationSelected: (i) => onSelect(AppSection.primary[i]),
         labelType: NavigationRailLabelType.all,
-        leading: const Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.small),
-          child: AppLogo(size: AppSizes.logoSmall + AppSpacing.tiny),
+        leading: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
+          child: Column(
+            children: [
+              const AppLogo(size: AppSizes.logoSmall + AppSpacing.tiny),
+              if (context.read<AppConfig>().isDev) ...[
+                const SizedBox(height: AppSpacing.small),
+                const EnvironmentBadge(),
+              ],
+            ],
+          ),
         ),
         destinations: [
           for (final section in AppSection.primary)

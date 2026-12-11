@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../core/constants/app_strings.dart';
+import '../../core/utils/app_log.dart';
 import '../../core/utils/file_types.dart';
 import '../../data/models/study_material.dart';
 import '../../data/repositories/file_storage_repository.dart';
@@ -110,6 +111,7 @@ class AttachmentsController extends ChangeNotifier {
     final extension = FileTypes.extensionOf(file.name);
     final path = StoragePaths.materialFile(userId, materialId, id, extension);
     final mimeType = FileTypes.materialTypes[extension]!;
+    AppLog.d('storage', 'upload ${file.name} → $path');
     try {
       final bytes = await file.readBytes();
       final url = await _storage.upload(path, bytes, contentType: mimeType);
@@ -132,6 +134,7 @@ class AttachmentsController extends ChangeNotifier {
         ),
       ];
     } catch (error, stack) {
+      AppLog.d('storage', 'upload ${file.name} failed: $error');
       _message = AppStrings.uploadFailed(file.name);
       unawaited(_errors?.recordError(error, stack, reason: 'Storage: upload'));
     } finally {
@@ -188,6 +191,7 @@ class AttachmentsController extends ChangeNotifier {
   /// Невидалений файл лише займає місце, тож помилка не показується.
   Future<void> _deleteQuietly(List<String> paths) async {
     if (paths.isEmpty) return;
+    AppLog.d('storage', 'delete ${paths.join(', ')}');
     try {
       await _storage.delete(paths);
     } catch (error, stack) {

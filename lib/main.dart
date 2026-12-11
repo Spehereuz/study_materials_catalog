@@ -5,6 +5,7 @@ import 'package:supabase/supabase.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/utils/app_log.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/file_storage_repository.dart';
 import 'data/repositories/firestore_catalog_repository.dart';
@@ -22,10 +23,17 @@ Future<void> main() async {
   // Середовище задається під час збирання: --dart-define-from-file=config/dev.json
   // або config/prod.json.
   final config = AppConfig.fromEnvironment();
+  AppLog.enabled = config.verboseLogging;
+  AppLog.d(
+    'config',
+    '${config.environment.name}: "${config.appName}", '
+        'telemetry ${config.telemetryEnabled ? 'on' : 'off'}',
+  );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Необроблені помилки Flutter і Dart надсилаються в Crashlytics як фатальні.
   final errors = CrashlyticsErrorReporter()..handleUncaughtErrors();
+  await errors.setCollectionEnabled(config.telemetryEnabled);
 
   // Перший екран залежить від збереженої сесії (FR-02), тому чекаємо,
   // доки Firebase Auth її прочитає.
@@ -34,8 +42,10 @@ Future<void> main() async {
 
   // Події аналітики та звіти про помилки прив'язуються до uid користувача.
   final analytics = FirebaseAnalyticsService();
+  await analytics.setCollectionEnabled(config.telemetryEnabled);
   void syncUserId() {
     final userId = auth.currentUser?.id;
+    AppLog.d('auth', userId == null ? 'signed out' : 'signed in as $userId');
     analytics.setUserId(userId);
     errors.setUserId(userId ?? '');
   }

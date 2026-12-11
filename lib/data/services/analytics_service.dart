@@ -1,6 +1,8 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/utils/app_log.dart';
+
 /// Назви власних подій аналітики та їхніх параметрів.
 abstract final class AnalyticsEvents {
   static const passwordResetRequested = 'password_reset_requested';
@@ -51,12 +53,15 @@ class FirebaseAnalyticsService implements AnalyticsService {
   final FirebaseAnalytics _analytics;
 
   @override
-  Future<void> logScreenView(String screenName) => _safely(
-    () => _analytics.logScreenView(
-      screenName: screenName,
-      screenClass: screenName,
-    ),
-  );
+  Future<void> logScreenView(String screenName) {
+    AppLog.d('analytics', 'screen_view $screenName');
+    return _safely(
+      () => _analytics.logScreenView(
+        screenName: screenName,
+        screenClass: screenName,
+      ),
+    );
+  }
 
   @override
   Future<void> logLogin(String method) =>
@@ -67,8 +72,17 @@ class FirebaseAnalyticsService implements AnalyticsService {
       _safely(() => _analytics.logSignUp(signUpMethod: method));
 
   @override
-  Future<void> logEvent(String name, [Map<String, Object>? parameters]) =>
-      _safely(() => _analytics.logEvent(name: name, parameters: parameters));
+  Future<void> logEvent(String name, [Map<String, Object>? parameters]) {
+    AppLog.d('analytics', '$name ${parameters ?? const {}}');
+    return _safely(
+      () => _analytics.logEvent(name: name, parameters: parameters),
+    );
+  }
+
+  /// У dev збір аналітики вимкнено, щоб тестові дії не потрапляли
+  /// у звіти (`TELEMETRY_ENABLED`).
+  Future<void> setCollectionEnabled(bool enabled) =>
+      _safely(() => _analytics.setAnalyticsCollectionEnabled(enabled));
 
   @override
   Future<void> setUserId(String? userId) =>

@@ -6,6 +6,10 @@ abstract final class AppStrings {
   // Загальні
   static const appTitle = 'Каталог навчальних матеріалів';
   static const appShortTitle = 'Каталог матеріалів';
+  static const devBadge = 'DEV';
+  static const devBadgeHint =
+      'Збірка для розробки: Analytics і Crashlytics вимкнено, '
+      'докладні логи — у консолі';
   static const appTagline =
       'Конспекти, посилання та файли за дисциплінами й темами';
   static const cancel = 'Скасувати';

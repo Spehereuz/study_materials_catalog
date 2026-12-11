@@ -51,6 +51,10 @@ class CrashlyticsErrorReporter implements ErrorReporter {
   @override
   Future<void> log(String message) => _crashlytics.log(message);
 
+  /// У dev звіти не надсилаються (`TELEMETRY_ENABLED`).
+  Future<void> setCollectionEnabled(bool enabled) =>
+      _crashlytics.setCrashlyticsCollectionEnabled(enabled);
+
   @override
   Future<void> setUserId(String userId) =>
       _crashlytics.setUserIdentifier(userId);
