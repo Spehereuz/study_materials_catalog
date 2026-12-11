@@ -1,17 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_avatars.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/file_types.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/status_banner.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/file_storage_repository.dart';
 import '../../../data/services/analytics_service.dart';
+import '../../../data/services/error_reporter.dart';
+import '../../../data/services/file_picker_service.dart';
 import '../../auth/auth_error_text.dart';
 
 /// Джерело зображення за посиланням. У тестах підміняється, бо мережа
@@ -38,9 +43,12 @@ Future<bool> showChangePhotoDialog(
 
 enum _PreviewStatus { empty, loading, loaded, failed }
 
-/// Вибір фото з набору готових зображень або за власним HTTPS-посиланням
-/// з попереднім переглядом. Зберегти можна лише зображення, яке вдалося
-/// завантажити.
+/// Вибір фото з набору готових зображень, з файлу на комп'ютері або
+/// за власним HTTPS-посиланням з попереднім переглядом. Зберегти можна
+/// лише зображення, яке вдалося відкрити. Файл завантажується
+/// у сховище (`users/{uid}/avatar.jpg|png`) лише під час збереження.
+/// Якщо обрано готове зображення чи посилання, попереднє фото
+/// видаляється зі сховища.
 class ChangePhotoDialog extends StatefulWidget {
   const ChangePhotoDialog({
     super.key,
@@ -64,6 +72,11 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
 
   var _autovalidateMode = AutovalidateMode.disabled;
   String? _selectedUrl;
+
+  /// Зображення, обране на комп'ютері, і його вміст для попереднього
+  /// перегляду до завантаження у сховище.
+  PickedFile? _pickedFile;
+  Uint8List? _pickedBytes;
   var _status = _PreviewStatus.empty;
   String? _formError;
   bool _isSaving = false;
@@ -88,6 +101,8 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
   void _select(String url) {
     setState(() {
       _selectedUrl = url;
+      _pickedFile = null;
+      _pickedBytes = null;
       _status = _PreviewStatus.loading;
       _formError = null;
     });
@@ -120,6 +135,38 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
     return completer.future;
   }
 
+  Future<void> _pickImage() async {
+    final file = await context.read<FilePickerService>().pickFile(
+      FileTypes.imageTypes.keys,
+    );
+    if (file == null || !mounted) return;
+    final extension = FileTypes.extensionOf(file.name);
+    final problem = !FileTypes.imageTypes.containsKey(extension)
+        ? AppStrings.photoFileUnsupported
+        : file.sizeBytes > FileTypes.maxAvatarBytes
+        ? AppStrings.fileTooLarge(file.name, FileTypes.maxAvatarMb)
+        : null;
+    if (problem != null) {
+      setState(() => _formError = problem);
+      return;
+    }
+    final bytes = await file.readBytes();
+    if (!mounted) return;
+    setState(() {
+      _selectedUrl = null;
+      _pickedFile = file;
+      _pickedBytes = bytes;
+      _status = _PreviewStatus.loading;
+      _formError = null;
+    });
+    final loaded = await _resolves(MemoryImage(bytes));
+    if (!mounted || _pickedBytes != bytes) return;
+    setState(() {
+      _status = loaded ? _PreviewStatus.loaded : _PreviewStatus.failed;
+      if (!loaded) _formError = AppStrings.photoFileBroken;
+    });
+  }
+
   void _previewCustomUrl() {
     if (!_formKey.currentState!.validate()) {
       setState(() => _autovalidateMode = AutovalidateMode.onUserInteraction);
@@ -129,7 +176,45 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
   }
 
   bool get _canSave =>
-      _status == _PreviewStatus.loaded && _selectedUrl != widget.currentUrl;
+      _status == _PreviewStatus.loaded &&
+      (_pickedBytes != null || _selectedUrl != widget.currentUrl);
+
+  /// Завантажує обране зображення у сховище і повертає посилання.
+  /// Параметр `v` змінює посилання після кожної заміни фото, щоб
+  /// не показувати старе зображення з кешу.
+  Future<String> _uploadPicked(String userId) async {
+    final file = _pickedFile!;
+    final extension = switch (FileTypes.extensionOf(file.name)) {
+      'jpeg' => 'jpg',
+      final other => other,
+    };
+    final path = StoragePaths.avatar(userId, extension);
+    final storage = context.read<FileStorageRepository>();
+    final errors = context.read<ErrorReporter>();
+    final url = await storage.upload(
+      path,
+      _pickedBytes!,
+      contentType: FileTypes.imageTypes[extension]!,
+      overwrite: true,
+    );
+    // Попереднє фото могло мати інше розширення.
+    final previous = [
+      for (final other in StoragePaths.avatars(userId))
+        if (other != path) other,
+    ];
+    unawaited(
+      storage
+          .delete(previous)
+          .catchError(
+            (Object error, StackTrace stack) => errors.recordError(
+              error,
+              stack,
+              reason: 'Storage: avatar delete',
+            ),
+          ),
+    );
+    return '$url?v=${DateTime.now().millisecondsSinceEpoch}';
+  }
 
   Future<void> _save() async {
     if (_isSaving || !_canSave) return;
@@ -137,15 +222,26 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
       _isSaving = true;
       _formError = null;
     });
+    final auth = context.read<AuthRepository>();
+    final storage = context.read<FileStorageRepository>();
+    final userId = auth.currentUser!.id;
+    final isUpload = _pickedBytes != null;
     try {
-      await context.read<AuthRepository>().updatePhotoUrl(_selectedUrl);
+      final url = isUpload ? await _uploadPicked(userId) : _selectedUrl;
+      await auth.updatePhotoUrl(url);
       if (!mounted) return;
+      if (!isUpload) {
+        // Фото зі сховища більше не використовується.
+        unawaited(_deleteStoredPhoto(storage, userId));
+      }
       final isPreset = AppAvatars.presets.contains(_selectedUrl);
       unawaited(
         context.read<AnalyticsService>().logEvent(
           AnalyticsEvents.profilePhotoChanged,
           {
-            AnalyticsEvents.paramSource: isPreset
+            AnalyticsEvents.paramSource: isUpload
+                ? AnalyticsEvents.sourceUpload
+                : isPreset
                 ? AnalyticsEvents.sourcePreset
                 : AnalyticsEvents.sourceCustom,
           },
@@ -156,6 +252,20 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
       if (!mounted) return;
       setState(() {
         _formError = e.error.message;
+        _isSaving = false;
+      });
+    } on Exception catch (error, stack) {
+      // Помилка сховища: мережа, розмір або тип файлу.
+      unawaited(
+        context.read<ErrorReporter>().recordError(
+          error,
+          stack,
+          reason: 'Storage: avatar upload',
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _formError = AppStrings.photoUploadFailed;
         _isSaving = false;
       });
     }
@@ -209,6 +319,32 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
               ],
             ),
             const SizedBox(height: AppSpacing.large),
+            Text(
+              AppStrings.photoFromComputer,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: AppSpacing.small),
+            Row(
+              children: [
+                AppButton(
+                  label: AppStrings.choosePhotoFile,
+                  icon: Icons.upload_file,
+                  variant: AppButtonVariant.secondary,
+                  onPressed: _isSaving ? null : _pickImage,
+                ),
+                const SizedBox(width: AppSpacing.medium),
+                Expanded(
+                  child: Text(
+                    _pickedFile?.name ?? AppStrings.photoFileHint,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.large),
             Form(
               key: _formKey,
               autovalidateMode: _autovalidateMode,
@@ -253,7 +389,12 @@ class _ChangePhotoDialogState extends State<ChangePhotoDialog> {
   Widget _buildPreview(ThemeData theme) {
     final colors = theme.colorScheme;
     final url = _selectedUrl;
+    final bytes = _pickedBytes;
     final Widget content = switch (_status) {
+      _PreviewStatus.loaded when bytes != null => CircleAvatar(
+        radius: _previewSize / 2,
+        backgroundImage: MemoryImage(bytes),
+      ),
       _PreviewStatus.loaded when url != null => CircleAvatar(
         radius: _previewSize / 2,
         backgroundImage: widget.imageFor(url),
@@ -326,5 +467,26 @@ class _PresetTile extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Видаляє фото профілю зі сховища, якщо воно там є. Невидалений файл
+/// лише займає місце, тож помилка тільки реєструється.
+Future<void> deleteStoredPhoto(BuildContext context, String userId) =>
+    _deleteStoredPhoto(
+      context.read<FileStorageRepository>(),
+      userId,
+      context.read<ErrorReporter>(),
+    );
+
+Future<void> _deleteStoredPhoto(
+  FileStorageRepository storage,
+  String userId, [
+  ErrorReporter? errors,
+]) async {
+  try {
+    await storage.delete(StoragePaths.avatars(userId));
+  } on Exception catch (error, stack) {
+    await errors?.recordError(error, stack, reason: 'Storage: avatar delete');
   }
 }

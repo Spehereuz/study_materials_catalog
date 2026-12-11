@@ -22,6 +22,7 @@ abstract final class AnalyticsEvents {
   static const methodGoogle = 'google';
   static const sourcePreset = 'preset';
   static const sourceCustom = 'custom';
+  static const sourceUpload = 'upload';
 }
 
 /// Аналітика дій користувача. Екрани не залежать від конкретного сервісу,

@@ -54,6 +54,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await context.read<AuthRepository>().updatePhotoUrl(null);
       if (mounted) {
+        unawaited(deleteStoredPhoto(context, widget.user.id));
         unawaited(
           context.read<AnalyticsService>().logEvent(
             AnalyticsEvents.profilePhotoRemoved,

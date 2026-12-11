@@ -32,6 +32,12 @@ abstract final class StoragePaths {
 
   static String avatar(String userId, String extension) =>
       'users/$userId/avatar.$extension';
+
+  /// Усі можливі шляхи фото профілю, щоб прибрати попереднє.
+  static List<String> avatars(String userId) => [
+    avatar(userId, 'jpg'),
+    avatar(userId, 'png'),
+  ];
 }
 
 /// Реалізація через Supabase Storage. Bucket публічний: посилання

@@ -148,12 +148,20 @@ abstract final class AppStrings {
   static const chooseImage = 'Вибрати зображення…';
   static const removePhoto = 'Видалити фото';
   static const photoHint =
-      'Натисніть на фото, щоб обрати готове зображення '
-      'або вставити власне посилання.';
+      'Натисніть на фото, щоб обрати готове зображення, файл '
+      'з комп’ютера або вставити власне посилання.';
   static const changePhotoTitle = 'Фото профілю';
   static const presetPhotos = 'Готові зображення';
   static const customPhotoUrl = 'Власне посилання на зображення';
   static const photoUrlHint = 'https://example.com/photo.png';
+  static const photoFromComputer = 'Зображення з комп’ютера';
+  static const choosePhotoFile = 'Обрати файл…';
+  static const photoFileHint = 'JPG або PNG до 5 МБ';
+  static const photoFileUnsupported =
+      'Оберіть зображення у форматі JPG або PNG';
+  static const photoFileBroken = 'Не вдалося відкрити це зображення';
+  static const photoUploadFailed =
+      'Не вдалося завантажити фото. Перевірте з’єднання і спробуйте ще раз';
   static const previewPhoto = 'Переглянути';
   static const photoPreviewEmpty = 'Оберіть зображення або вставте посилання';
   static const photoLoading = 'Завантаження зображення…';

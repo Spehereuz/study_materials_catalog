@@ -8,10 +8,12 @@ import 'package:study_materials_catalog/core/constants/app_avatars.dart';
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
 import 'package:study_materials_catalog/data/repositories/auth_repository.dart';
+import 'package:study_materials_catalog/data/services/file_picker_service.dart';
 import 'package:study_materials_catalog/features/auth/login_screen.dart';
 import 'package:study_materials_catalog/features/profile/profile_screen.dart';
 import 'package:study_materials_catalog/features/profile/widgets/change_photo_dialog.dart';
 
+import '../helpers/fake_storage.dart';
 import '../helpers/pump_app.dart';
 
 /// Прозорий PNG 1×1 замість зображень з мережі, недоступної в тестах.
@@ -123,6 +125,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.currentUser?.photoUrl, AppAvatars.presets[2]);
+    expect(find.text(AppStrings.changePhotoTitle), findsNothing);
+  });
+
+  testWidgets('photo from the computer is uploaded to storage', (tester) async {
+    final storage = FakeFileStorage();
+    final picker = FakeFilePicker();
+    final auth = await pumpApp(
+      tester,
+      user: MockData.demoUser,
+      storage: storage,
+      filePicker: picker,
+    );
+    await _openProfile(tester);
+    _openPhotoDialog(tester);
+    await tester.pumpAndSettle();
+
+    picker.next = [FakeFilePicker.file('Фото.png', sizeBytes: 6 * 1024 * 1024)];
+    await tester.tap(find.text(AppStrings.choosePhotoFile));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.fileTooLarge('Фото.png', 5)), findsOneWidget);
+    expect(storage.files, isEmpty);
+
+    picker.next = [
+      PickedFile(
+        name: 'Фото.png',
+        sizeBytes: _pixel.length,
+        readBytes: () async => _pixel,
+      ),
+    ];
+    await tester.tap(find.text(AppStrings.choosePhotoFile));
+    await _settleImages(tester);
+    expect(find.text(AppStrings.photoLoaded), findsOneWidget);
+    expect(storage.files, isEmpty);
+
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    const path = 'users/${MockData.demoUserId}/avatar.png';
+    expect(storage.files, {path: 'image/png'});
+    expect(storage.deleted, ['users/${MockData.demoUserId}/avatar.jpg']);
+    expect(
+      auth.currentUser?.photoUrl,
+      startsWith('https://storage.test/$path?v='),
+    );
     expect(find.text(AppStrings.changePhotoTitle), findsNothing);
   });
 
