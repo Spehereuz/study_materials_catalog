@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:study_materials_catalog/core/constants/app_strings.dart';
+import 'package:study_materials_catalog/core/widgets/discipline_card.dart';
 import 'package:study_materials_catalog/data/mock/mock_data.dart';
+import 'package:study_materials_catalog/data/models/user_profile.dart';
 import 'package:study_materials_catalog/data/repositories/settings_repository.dart';
 import 'package:study_materials_catalog/features/settings/settings_screen.dart';
 
@@ -17,6 +19,31 @@ Future<void> _openSettings(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('demo catalog fills an empty catalog after confirmation', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      user: const UserProfile(
+        id: 'new-user',
+        name: 'Олена Іваненко',
+        email: 'olena@example.com',
+      ),
+    );
+    await _openSettings(tester);
+
+    await tester.ensureVisible(find.text(AppStrings.importDemoCatalog));
+    await tester.tap(find.text(AppStrings.importDemoCatalog));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.importConfirm));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.demoCatalogImported), findsOneWidget);
+
+    await tester.tap(find.text(AppStrings.navDisciplines).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(DisciplineCard), findsNWidgets(6));
+  });
+
   testWidgets('test error is recorded as non-fatal', (tester) async {
     final errors = FakeErrorReporter();
     await pumpApp(tester, user: MockData.demoUser, errors: errors);

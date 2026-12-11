@@ -319,6 +319,16 @@ abstract final class AppStrings {
       "Тестову помилку надіслано. Звіт з'явиться в Crashlytics за кілька хвилин";
   static const causeTestCrash = 'Згенерувати тестовий збій';
   static const testCrashReason = 'Тестова помилка з розділу «Діагностика»';
+  static const demoCatalogHint =
+      'Демонстраційний каталог з макетів ЛР2 записується у Cloud Firestore '
+      'вашого облікового запису.';
+  static const importDemoCatalog = 'Заповнити демо-каталог';
+  static const importDemoCatalogTitle = 'Заповнити демо-каталог?';
+  static const importDemoCatalogMessage =
+      'До каталогу буде додано 6 дисциплін, 16 тем і 28 матеріалів. '
+      'Якщо демонстраційні записи вже є, їх буде перезаписано.';
+  static const importConfirm = 'Заповнити';
+  static const demoCatalogImported = 'Демо-каталог додано';
 
   // Валідація
   static const emailRequired = 'Введіть електронну пошту';

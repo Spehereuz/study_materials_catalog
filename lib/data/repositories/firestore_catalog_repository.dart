@@ -167,6 +167,23 @@ class FirestoreCatalogRepository implements CatalogRepository {
     required bool value,
   }) => _materials(userId).doc(materialId).update({'isFavorite': value});
 
+  /// Пакетна операція Firestore вміщує до 500 записів, чого вистачає
+  /// для демо-каталогу (50 документів).
+  @override
+  Future<void> importCatalog(String userId, CatalogSnapshot catalog) {
+    final batch = _db.batch();
+    for (final discipline in catalog.disciplines) {
+      batch.set(_disciplines(userId).doc(discipline.id), discipline);
+    }
+    for (final topic in catalog.topics) {
+      batch.set(_topics(userId).doc(topic.id), topic);
+    }
+    for (final material in catalog.materials) {
+      batch.set(_materials(userId).doc(material.id), material);
+    }
+    return batch.commit();
+  }
+
   @override
   Future<void> markOpened(String userId, String materialId, DateTime at) =>
       _materials(userId)

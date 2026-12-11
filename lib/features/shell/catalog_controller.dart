@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/mock/mock_data.dart';
 import '../../data/models/catalog_snapshot.dart';
 import '../../data/models/discipline.dart';
 import '../../data/models/study_material.dart';
@@ -154,6 +155,11 @@ class CatalogController extends ChangeNotifier {
   /// Додає матеріал до обраного або прибирає з нього (FR-20).
   Future<void> setFavorite(String materialId, {required bool value}) => _write(
     (userId) => _repository.setFavorite(userId, materialId, value: value),
+  );
+
+  /// Записує в каталог користувача демонстраційні дані з макетів ЛР2.
+  Future<void> importDemoCatalog() => _write(
+    (userId) => _repository.importCatalog(userId, MockData.catalog(_clock())),
   );
 
   /// Виконує запис для поточного користувача. Помилка не передається

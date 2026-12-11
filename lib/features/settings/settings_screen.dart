@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,10 +7,12 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_snack_bar.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/page_header.dart';
 import '../../core/widgets/section_card.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../data/services/error_reporter.dart';
+import '../shell/catalog_controller.dart';
 import 'settings_controller.dart';
 
 /// Помилка, яку надсилає розділ «Діагностика», щоб її було легко
@@ -24,7 +28,8 @@ class DiagnosticsTestException implements Exception {
 
 /// Налаштування S12 (FR-22): тема оформлення і мова інтерфейсу, які
 /// застосовуються одразу і зберігаються на пристрої, а також
-/// «Діагностика» для перевірки звітів Crashlytics.
+/// «Діагностика» для перевірки звітів Crashlytics і заповнення
+/// каталогу демонстраційними даними.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -49,6 +54,23 @@ class SettingsScreen extends StatelessWidget {
   /// Crashlytics реєструє як фатальний збій.
   void _causeTestCrash() {
     throw const DiagnosticsTestException('fatal');
+  }
+
+  Future<void> _importDemoCatalog(BuildContext context) async {
+    final catalog = context.read<CatalogController>();
+    final confirmed = await showConfirmDialog(
+      context,
+      icon: Icons.dataset_outlined,
+      title: AppStrings.importDemoCatalogTitle,
+      message: AppStrings.importDemoCatalogMessage,
+      confirmLabel: AppStrings.importConfirm,
+    );
+    if (!confirmed) return;
+    // Зміни одразу з'являються з локального кешу, а помилку запису
+    // покаже оболонка, тож чекати відповіді сервера не потрібно.
+    unawaited(catalog.importDemoCatalog());
+    if (!context.mounted) return;
+    showAppSnackBar(context, AppStrings.demoCatalogImported);
   }
 
   @override
@@ -155,6 +177,18 @@ class SettingsScreen extends StatelessWidget {
                                 onPressed: _causeTestCrash,
                               ),
                             ],
+                          ),
+                          const SizedBox(height: AppSpacing.large),
+                          Text(
+                            AppStrings.demoCatalogHint,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.medium),
+                          AppButton(
+                            label: AppStrings.importDemoCatalog,
+                            icon: Icons.dataset_outlined,
+                            variant: AppButtonVariant.secondary,
+                            onPressed: () => _importDemoCatalog(context),
                           ),
                         ],
                       ),

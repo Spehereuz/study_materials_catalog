@@ -42,6 +42,10 @@ abstract interface class CatalogRepository {
 
   /// Запам'ятовує, коли матеріал відкривали востаннє (FR-08).
   Future<void> markOpened(String userId, String materialId, DateTime at);
+
+  /// Записує весь [catalog] однією операцією, перезаписуючи документи
+  /// з тими самими id (демо-каталог у розділі «Діагностика»).
+  Future<void> importCatalog(String userId, CatalogSnapshot catalog);
 }
 
 /// Каталог у пам'яті для тестів і роботи без Firebase. Демо-користувач
@@ -183,6 +187,25 @@ class MockCatalogRepository implements CatalogRepository {
           ],
         ),
       );
+
+  @override
+  Future<void> importCatalog(String userId, CatalogSnapshot catalog) => _write(
+    userId,
+    (c) => c.copyWith(
+      disciplines: catalog.disciplines.fold<List<Discipline>>(
+        c.disciplines,
+        (all, d) => _upsert(all, d, (d) => d.id),
+      ),
+      topics: catalog.topics.fold<List<Topic>>(
+        c.topics,
+        (all, t) => _upsert(all, t, (t) => t.id),
+      ),
+      materials: catalog.materials.fold<List<StudyMaterial>>(
+        c.materials,
+        (all, m) => _upsert(all, m, (m) => m.id),
+      ),
+    ),
+  );
 
   Future<void> _write(
     String userId,

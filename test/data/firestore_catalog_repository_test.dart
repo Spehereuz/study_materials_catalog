@@ -121,4 +121,14 @@ void main() {
     expect(snapshot.favorites.single.id, 'm-2');
     expect(snapshot.syncStatus, isA<SyncStatus>());
   });
+
+  test('a whole catalog is imported in one batch', () async {
+    final snapshot = await repository.watch(_userId).first;
+    await repository.importCatalog('user-2', snapshot);
+
+    final imported = await repository.watch('user-2').first;
+    expect(imported.disciplines, hasLength(2));
+    expect(imported.topicCount, 3);
+    expect(imported.materialCount, 3);
+  });
 }
