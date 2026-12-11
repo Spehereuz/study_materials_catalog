@@ -13,7 +13,7 @@ void _expectMatches(Map<String, dynamic> json, AppConfig config) {
   expect(json['APP_ENV'], config.environment.name);
   expect(json['APP_NAME'], config.appName);
   expect(json['VERBOSE_LOGGING'], config.verboseLogging);
-  expect(json['TELEMETRY_ENABLED'], config.telemetryEnabled);
+  expect(json['ANALYTICS_ENABLED'], config.analyticsEnabled);
 }
 
 void main() {
@@ -23,12 +23,12 @@ void main() {
     expect(_read('dev').keys, _read('prod').keys);
   });
 
-  test('environments differ in name, logging and telemetry', () {
+  test('environments differ in name, logging and analytics', () {
     expect(AppConfig.dev.isDev, isTrue);
     expect(AppConfig.prod.isDev, isFalse);
     expect(AppConfig.dev.appName, isNot(AppConfig.prod.appName));
-    expect(AppConfig.dev.telemetryEnabled, isFalse);
-    expect(AppConfig.prod.telemetryEnabled, isTrue);
+    expect(AppConfig.dev.analyticsEnabled, isFalse);
+    expect(AppConfig.prod.analyticsEnabled, isTrue);
   });
 
   test('without a config file the app runs as dev', () {
@@ -36,6 +36,6 @@ void main() {
     expect(config.environment, AppEnvironment.dev);
     expect(config.appName, AppConfig.dev.appName);
     expect(config.verboseLogging, isTrue);
-    expect(config.telemetryEnabled, isFalse);
+    expect(config.analyticsEnabled, isFalse);
   });
 }

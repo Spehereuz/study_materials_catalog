@@ -19,7 +19,7 @@ class AppConfig {
     required this.environment,
     required this.appName,
     required this.verboseLogging,
-    required this.telemetryEnabled,
+    required this.analyticsEnabled,
   });
 
   /// Значення, передані через `--dart-define-from-file`.
@@ -33,13 +33,13 @@ class AppConfig {
       'VERBOSE_LOGGING',
       defaultValue: true,
     );
-    const telemetryEnabled = bool.fromEnvironment('TELEMETRY_ENABLED');
+    const analyticsEnabled = bool.fromEnvironment('ANALYTICS_ENABLED');
     return AppConfig(
       environment:
           AppEnvironment.values.asNameMap()[environment] ?? AppEnvironment.dev,
       appName: appName,
       verboseLogging: verboseLogging,
-      telemetryEnabled: telemetryEnabled,
+      analyticsEnabled: analyticsEnabled,
     );
   }
 
@@ -48,7 +48,7 @@ class AppConfig {
     environment: AppEnvironment.dev,
     appName: 'Каталог матеріалів DEV',
     verboseLogging: true,
-    telemetryEnabled: false,
+    analyticsEnabled: false,
   );
 
   /// Те саме, що `config/prod.json`.
@@ -56,7 +56,7 @@ class AppConfig {
     environment: AppEnvironment.prod,
     appName: 'Каталог навчальних матеріалів',
     verboseLogging: false,
-    telemetryEnabled: true,
+    analyticsEnabled: true,
   );
 
   final AppEnvironment environment;
@@ -67,8 +67,9 @@ class AppConfig {
   /// Докладні логи роботи з даними в консолі.
   final bool verboseLogging;
 
-  /// Чи збираються Firebase Analytics і Crashlytics.
-  final bool telemetryEnabled;
+  /// Чи збирає Firebase Analytics події. Crashlytics працює в обох
+  /// середовищах, щоб у dev можна було перевіряти звіти про помилки.
+  final bool analyticsEnabled;
 
   bool get isDev => environment == AppEnvironment.dev;
 }

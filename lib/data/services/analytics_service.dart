@@ -80,7 +80,7 @@ class FirebaseAnalyticsService implements AnalyticsService {
   }
 
   /// У dev збір аналітики вимкнено, щоб тестові дії не потрапляли
-  /// у звіти (`TELEMETRY_ENABLED`).
+  /// у статистику (`ANALYTICS_ENABLED`).
   Future<void> setCollectionEnabled(bool enabled) =>
       _safely(() => _analytics.setAnalyticsCollectionEnabled(enabled));
 

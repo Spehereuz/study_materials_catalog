@@ -8,8 +8,8 @@ abstract final class AppStrings {
   static const appShortTitle = 'Каталог матеріалів';
   static const devBadge = 'DEV';
   static const devBadgeHint =
-      'Збірка для розробки: Analytics і Crashlytics вимкнено, '
-      'докладні логи — у консолі';
+      'Збірка для розробки: Analytics вимкнено, звіти Crashlytics '
+      'позначено як dev, докладні логи — у консолі';
   static const appTagline =
       'Конспекти, посилання та файли за дисциплінами й темами';
   static const cancel = 'Скасувати';

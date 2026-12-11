@@ -2,5 +2,5 @@
   "APP_ENV": "prod",
   "APP_NAME": "Каталог навчальних матеріалів",
   "VERBOSE_LOGGING": false,
-  "TELEMETRY_ENABLED": true
+  "ANALYTICS_ENABLED": true
 }

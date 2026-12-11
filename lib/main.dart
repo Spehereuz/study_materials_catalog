@@ -27,13 +27,13 @@ Future<void> main() async {
   AppLog.d(
     'config',
     '${config.environment.name}: "${config.appName}", '
-        'telemetry ${config.telemetryEnabled ? 'on' : 'off'}',
+        'analytics ${config.analyticsEnabled ? 'on' : 'off'}',
   );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Необроблені помилки Flutter і Dart надсилаються в Crashlytics як фатальні.
   final errors = CrashlyticsErrorReporter()..handleUncaughtErrors();
-  await errors.setCollectionEnabled(config.telemetryEnabled);
+  await errors.setEnvironment(config.environment.name);
 
   // Перший екран залежить від збереженої сесії (FR-02), тому чекаємо,
   // доки Firebase Auth її прочитає.
@@ -42,7 +42,7 @@ Future<void> main() async {
 
   // Події аналітики та звіти про помилки прив'язуються до uid користувача.
   final analytics = FirebaseAnalyticsService();
-  await analytics.setCollectionEnabled(config.telemetryEnabled);
+  await analytics.setCollectionEnabled(config.analyticsEnabled);
   void syncUserId() {
     final userId = auth.currentUser?.id;
     AppLog.d('auth', userId == null ? 'signed out' : 'signed in as $userId');
