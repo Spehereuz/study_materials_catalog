@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/constants/app_strings.dart';
+import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/catalog_repository.dart';
@@ -29,6 +29,7 @@ class StudyMaterialsApp extends StatelessWidget {
     required this.analytics,
     required this.errors,
     required this.settings,
+    this.config = AppConfig.dev,
   });
 
   final AuthRepository auth;
@@ -39,6 +40,9 @@ class StudyMaterialsApp extends StatelessWidget {
   final AnalyticsService analytics;
   final ErrorReporter errors;
   final SettingsController settings;
+
+  /// Середовище dev або prod (`--dart-define-from-file`).
+  final AppConfig config;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +57,7 @@ class StudyMaterialsApp extends StatelessWidget {
         Provider<LinkOpener>.value(value: links),
         Provider<AnalyticsService>.value(value: analytics),
         Provider<ErrorReporter>.value(value: errors),
+        Provider<AppConfig>.value(value: config),
         // Тема й мова, збережені в SharedPreferences (FR-22).
         ChangeNotifierProvider<SettingsController>.value(value: settings),
         // Каталог користувача завантажується після входу і очищається
@@ -70,7 +75,8 @@ class StudyMaterialsApp extends StatelessWidget {
       // Застосунок перебудовується, коли користувач змінює тему.
       child: Consumer<SettingsController>(
         builder: (context, settings, _) => MaterialApp(
-          title: AppStrings.appTitle,
+          // На macOS це заголовок вікна: у dev він закінчується на «DEV».
+          title: config.appName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),

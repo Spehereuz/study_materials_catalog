@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase/supabase.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'data/repositories/file_storage_repository.dart';
 import 'data/repositories/firestore_catalog_repository.dart';
@@ -18,6 +19,9 @@ import 'supabase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Середовище задається під час збирання: --dart-define-from-file=config/dev.json
+  // або config/prod.json.
+  final config = AppConfig.fromEnvironment();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Необроблені помилки Flutter і Dart надсилаються в Crashlytics як фатальні.
@@ -65,6 +69,7 @@ Future<void> main() async {
       analytics: analytics,
       errors: errors,
       settings: settings,
+      config: config,
     ),
   );
 }

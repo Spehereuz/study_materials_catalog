@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:study_materials_catalog/app.dart';
+import 'package:study_materials_catalog/core/config/app_config.dart';
 import 'package:study_materials_catalog/data/models/user_profile.dart';
 import 'package:study_materials_catalog/data/repositories/catalog_repository.dart';
 import 'package:study_materials_catalog/data/repositories/mock_auth_repository.dart';
@@ -25,6 +26,7 @@ Future<MockAuthRepository> pumpApp(
   FakeFileStorage? storage,
   FakeFilePicker? filePicker,
   FakeLinkOpener? links,
+  AppConfig config = AppConfig.dev,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -43,6 +45,7 @@ Future<MockAuthRepository> pumpApp(
       analytics: analytics ?? FakeAnalytics(),
       errors: errors ?? FakeErrorReporter(),
       settings: SettingsController(SharedPreferencesSettingsRepository(prefs)),
+      config: config,
     ),
   );
   await tester.pumpAndSettle();

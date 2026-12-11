@@ -1,0 +1,6 @@
+{
+  "APP_ENV": "dev",
+  "APP_NAME": "Каталог матеріалів DEV",
+  "VERBOSE_LOGGING": true,
+  "TELEMETRY_ENABLED": false
+}
