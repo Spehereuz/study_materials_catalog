@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_spacing.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/widgets/app_snack_bar.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/services/analytics_service.dart';
@@ -36,19 +38,37 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   late AppSection _section = widget.initialSection;
   AuthRepository? _auth;
+  CatalogController? _catalog;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_auth != null) return;
     _auth = context.read<AuthRepository>()..addListener(_onAuthChanged);
+    _catalog = context.read<CatalogController>()
+      ..addListener(_onCatalogChanged);
     _logSection(_section);
   }
 
   @override
   void dispose() {
     _auth?.removeListener(_onAuthChanged);
+    _catalog?.removeListener(_onCatalogChanged);
     super.dispose();
+  }
+
+  /// Записи в Firestore виконуються у фоні, тож про помилку
+  /// завантаження чи збереження повідомляє оболонка.
+  void _onCatalogChanged() {
+    final catalog = _catalog;
+    final error = catalog?.error;
+    if (catalog == null || error == null || !mounted) return;
+    showAppSnackBar(context, switch (error) {
+      CatalogFailure.load => AppStrings.catalogLoadFailed,
+      CatalogFailure.save => AppStrings.catalogSaveFailed,
+      CatalogFailure.delete => AppStrings.catalogDeleteFailed,
+    });
+    catalog.clearError();
   }
 
   /// Сесія завершилася: вихід у профілі (FR-04) або обліковий запис

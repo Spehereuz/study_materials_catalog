@@ -86,6 +86,17 @@ abstract final class AppStrings {
   static const navSettings = 'Налаштування';
   static const myDisciplines = 'Мої дисципліни';
   static const synced = 'Синхронізовано';
+  static const syncPending = 'Синхронізація…';
+  static const syncPendingHint =
+      'Зміни збережено на пристрої й надсилаються на сервер';
+  static const offline = 'Офлайн';
+  static const offlineHint =
+      'Немає зв’язку з сервером. Зміни збережено на пристрої й буде надіслано пізніше';
+  static const syncedHint = 'Усі зміни збережено в хмарі';
+  static const catalogLoadFailed = 'Не вдалося завантажити каталог';
+  static const catalogSaveFailed =
+      'Не вдалося зберегти зміни. Спробуйте ще раз';
+  static const catalogDeleteFailed = 'Не вдалося видалити. Спробуйте ще раз';
   static const searchShortcut = '⌘F';
 
   // Головний екран

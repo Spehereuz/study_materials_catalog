@@ -20,6 +20,7 @@ Future<MockAuthRepository> pumpApp(
   Size size = const Size(1280, 800),
   FakeAnalytics? analytics,
   FakeErrorReporter? errors,
+  MockCatalogRepository? catalog,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -31,7 +32,7 @@ Future<MockAuthRepository> pumpApp(
   await tester.pumpWidget(
     StudyMaterialsApp(
       auth: auth,
-      catalog: MockCatalogRepository(latency: Duration.zero),
+      catalog: catalog ?? MockCatalogRepository(latency: Duration.zero),
       analytics: analytics ?? FakeAnalytics(),
       errors: errors ?? FakeErrorReporter(),
       settings: SettingsController(SharedPreferencesSettingsRepository(prefs)),
